@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Campaign Pacing & ROAS — Performance Dashboard</title>
+  <title>Campaign Pacing Dashboard</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-
     :root {
       --bg: #0c0f14;
       --card: #151922;
@@ -18,7 +17,6 @@
       --amber: #fbbf24;
       --red: #f87171;
     }
-
     body {
       font-family: 'Segoe UI', system-ui, sans-serif;
       background: var(--bg);
@@ -27,81 +25,111 @@
       line-height: 1.5;
       padding: 24px;
     }
-
-    .dashboard { max-width: 1100px; margin: 0 auto; }
-
+    .wrap { max-width: 1400px; margin: 0 auto; }
     header {
       border-bottom: 1px solid var(--border);
       padding-bottom: 20px;
-      margin-bottom: 28px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tabs button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .tabs button:hover { border-color: var(--accent); }
+    .tabs button.active {
+      background: rgba(91, 124, 255, 0.15);
+      border-color: var(--accent);
+      color: #fff;
     }
 
-    h1 { font-size: 1.6rem; font-weight: 600; margin-bottom: 4px; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; }
-    .campaign-meta { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
 
-    section {
+    section.card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 20px 24px;
-      margin-bottom: 20px;
-    }
-
-    section h2 {
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
       margin-bottom: 16px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
+    }
+    section.card h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 14px;
     }
 
-    .metrics-grid {
+    .stat-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 16px;
+      gap: 12px;
     }
-
-    .metric {
+    .stat {
       background: var(--bg);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 14px;
+    }
+    .stat .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+    .stat .val { font-size: 1.35rem; font-weight: 600; margin-top: 4px; }
+
+    .bar {
+      display: flex;
+      height: 28px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 10px;
       border: 1px solid var(--border);
     }
-
-    .metric .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
-    .metric .value { font-size: 1.25rem; font-weight: 600; }
-    .metric .value.mono { font-family: ui-monospace, monospace; }
-
-    .pacing-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-
-    .pacing-badge.on-track { background: rgba(52, 211, 153, 0.2); color: var(--green); }
-    .pacing-badge.ahead { background: rgba(52, 211, 153, 0.25); color: var(--green); }
-    .pacing-badge.behind { background: rgba(248, 113, 113, 0.2); color: var(--red); }
+    .bar span { display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #fff; }
+    .bar .g { background: rgba(52, 211, 153, 0.45); }
+    .bar .y { background: rgba(251, 191, 36, 0.45); }
+    .bar .r { background: rgba(248, 113, 113, 0.45); }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover { color: var(--accent); }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
 
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
-    tr:last-child td { border-bottom: none; }
-    td.num, th.num { text-align: right; }
-    .roas { color: var(--green); font-family: ui-monospace, monospace; }
-
-    .loading { color: var(--muted); padding: 24px; text-align: center; }
-    .error { color: var(--red); padding: 24px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.green { background: rgba(52,211,153,0.2); color: var(--green); }
+    .badge.yellow { background: rgba(251,191,36,0.2); color: var(--amber); }
+    .badge.red { background: rgba(248,113,113,0.2); color: var(--red); }
+    .badge.neutral { background: rgba(139,146,168,0.2); color: var(--muted); }
 
     .btn {
       display: inline-block;
@@ -112,11 +140,17 @@
       font-size: 0.85rem;
       border: none;
       cursor: pointer;
-      margin-top: 12px;
+      margin-right: 8px;
+      margin-top: 8px;
     }
     .btn:hover { filter: brightness(1.1); }
+    .btn.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
 
-    .upload-bar {
+    .upload-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -125,213 +159,350 @@
       font-size: 0.85rem;
       color: var(--muted);
     }
-
-    .upload-bar input[type="file"] {
-      font-size: 0.8rem;
-      max-width: 260px;
-    }
-
-    .upload-status {
-      margin-left: auto;
-      font-size: 0.8rem;
-    }
+    .err { color: var(--red); font-size: 0.85rem; margin-top: 8px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .loading { color: var(--muted); padding: 20px; }
+    .checklist { list-style: none; }
+    .checklist li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    code { font-size: 0.8rem; background: var(--bg); padding: 2px 6px; border-radius: 4px; }
   </style>
 </head>
 <body>
-  <div class="dashboard">
+  <div class="wrap">
     <header>
-      <h1>Campaign Pacing & ROAS</h1>
-      <p class="subtitle">Impression pacing and return on ad spend — YTD, life of campaign, current period, weekly and monthly views</p>
-      <p class="campaign-meta" id="campaign-meta">Loading…</p>
-      <div class="upload-bar">
-        <div>
-          <strong>Upload data:</strong>
-          <span>CSV/XLSX reports (auto-detected) or legacy JSON matching <code>/api/campaign-performance</code>.</span>
-        </div>
-        <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json">
-        <button class="btn" onclick="upload()">Upload & refresh</button>
-        <span class="upload-status" id="upload-status"></span>
+      <h1>Campaign Pacing Dashboard</h1>
+      <p class="subtitle">Executive pacing, ROAS, and upload pipeline — local in-memory store</p>
+      <div class="upload-row">
+        <strong style="color:var(--text)">Upload:</strong>
+        <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json">
+        <button class="btn" onclick="uploadFile()">Upload &amp; process</button>
+        <button class="btn secondary" onclick="pullGmail()">Pull from Gmail</button>
+        <span id="upload-msg" class="muted"></span>
       </div>
     </header>
 
-    <section>
-      <h2>Year to Date (YTD)</h2>
-      <div id="ytd-content" class="loading">Loading…</div>
-    </section>
+    <div class="tabs" role="tablist">
+      <button type="button" class="active" data-tab="summary" onclick="showTab('summary')">Summary</button>
+      <button type="button" data-tab="campaigns" onclick="showTab('campaigns')">Campaign Table</button>
+      <button type="button" data-tab="ap" onclick="showTab('ap')">AuctionPlus</button>
+      <button type="button" data-tab="uploads" onclick="showTab('uploads')">Upload Status</button>
+    </div>
 
-    <section>
-      <h2>Life of Campaign (Start Date → Today)</h2>
-      <div id="life-content" class="loading">Loading…</div>
-    </section>
-
-    <section>
-      <h2>Current Period — Pacing & ROAS</h2>
-      <div id="current-content" class="loading">Loading…</div>
-    </section>
-
-    <section>
-      <h2>Weekly View</h2>
-      <div id="weekly-content" class="loading">Loading…</div>
-    </section>
-
-    <section>
-      <h2>Monthly View</h2>
-      <div id="monthly-content" class="loading">Loading…</div>
-    </section>
-
-    <button class="btn" onclick="load()">Refresh data</button>
+    <div id="panel-summary" class="panel active">
+      <div id="summary-content" class="loading">Loading summary…</div>
+    </div>
+    <div id="panel-campaigns" class="panel">
+      <div id="campaigns-content" class="loading">Open this tab to load campaigns…</div>
+    </div>
+    <div id="panel-ap" class="panel">
+      <div id="ap-content" class="loading">Open this tab to load AuctionPlus…</div>
+    </div>
+    <div id="panel-uploads" class="panel">
+      <div id="uploads-content" class="loading">Open this tab to load upload log…</div>
+    </div>
   </div>
 
   <script>
-    function pacingClass(pct) {
-      if (pct >= 98 && pct <= 105) return 'on-track';
-      if (pct > 105) return 'ahead';
-      return 'behind';
+    let sortState = { key: 'campaign', dir: 1 };
+    let campaignRows = [];
+    let tableMode = 'all';
+
+    function showTab(name) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      const el = document.getElementById('panel-' + name);
+      if (el) el.classList.add('active');
+      if (name === 'summary') loadSummary();
+      if (name === 'campaigns') loadCampaigns('');
+      if (name === 'ap') loadCampaigns('auctionplus');
+      if (name === 'uploads') loadUploadStatus();
     }
 
-    function pacingLabel(pct) {
-      if (pct >= 98 && pct <= 105) return 'On track';
-      if (pct > 105) return 'Ahead of pace';
-      return 'Behind pace';
+    function pacingBadge(label) {
+      const l = (label || '').toLowerCase();
+      if (l === 'green') return '<span class="badge green">' + label + '</span>';
+      if (l === 'yellow') return '<span class="badge yellow">' + label + '</span>';
+      if (l === 'red') return '<span class="badge red">' + label + '</span>';
+      return '<span class="badge neutral">' + (label || '—') + '</span>';
     }
 
-    function formatNum(n) {
+    function fmtNum(n) {
+      if (n == null || Number.isNaN(n)) return '—';
       return Number(n).toLocaleString();
     }
 
-    function renderSummary(data, fields) {
-      const pct = fields.pacingPct;
-      return `
-        <div class="metrics-grid">
-          <div class="metric">
-            <div class="label">Impressions</div>
-            <div class="value mono">${formatNum(fields.impressions)}</div>
-            <div class="label" style="margin-top:6px">Target ${formatNum(fields.impressionTarget)}</div>
-          </div>
-          <div class="metric">
-            <div class="label">Pacing</div>
-            <div class="value"><span class="pacing-badge ${pacingClass(pct)}">${pct}% — ${pacingLabel(pct)}</span></div>
-          </div>
-          <div class="metric">
-            <div class="label">Spend</div>
-            <div class="value">${fields.spendFormatted}</div>
-          </div>
-          <div class="metric">
-            <div class="label">Revenue</div>
-            <div class="value">${fields.revenueFormatted}</div>
-          </div>
-          <div class="metric">
-            <div class="label">ROAS</div>
-            <div class="value roas">${fields.roas}x</div>
-          </div>
-        </div>
-      `;
+    function fmtPct(n) {
+      if (n == null || Number.isNaN(n)) return '—';
+      return (Number(n) * 100).toFixed(1) + '%';
     }
 
-    function renderTable(headers, rows, rowFn) {
-      const thead = headers.map(h => `<th class="${h.class || ''}">${h.label}</th>`).join('');
-      const body = rows.map(row => `<tr>${rowFn(row).map((c, i) => `<td class="${headers[i].class || ''}">${c}</td>`).join('')}</tr>`).join('');
-      return `<table><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>`;
+    async function loadSummary() {
+      const el = document.getElementById('summary-content');
+      el.innerHTML = 'Loading…';
+      try {
+        const res = await fetch('/api/summary');
+        const s = await res.json();
+        if (!res.ok) throw new Error(s.error || 'Failed');
+
+        const t = s.totals.all;
+        const dist = s.pacingDistribution;
+        const barW = (x) => Math.max(0, Math.min(100, (x || 0) * 100));
+
+        el.innerHTML = `
+          <section class="card">
+            <h2>Totals (LIVE / APPROVED)</h2>
+            <div class="stat-grid">
+              <div class="stat"><div class="lbl">Campaigns</div><div class="val">${t.total}</div></div>
+              <div class="stat"><div class="lbl">On pace</div><div class="val" style="color:var(--green)">${t.onPace}</div></div>
+              <div class="stat"><div class="lbl">Behind / warn</div><div class="val" style="color:var(--amber)">${t.behind}</div></div>
+              <div class="stat"><div class="lbl">Critical</div><div class="val" style="color:var(--red)">${t.critical}</div></div>
+            </div>
+            <p class="muted" style="margin-top:12px">Pacing distribution (green / yellow / red)</p>
+            <div class="bar">
+              <span class="g" style="width:${barW(dist.green)}%">${(dist.green * 100).toFixed(0)}%</span>
+              <span class="y" style="width:${barW(dist.yellow)}%">${(dist.yellow * 100).toFixed(0)}%</span>
+              <span class="r" style="width:${barW(dist.red)}%">${(dist.red * 100).toFixed(0)}%</span>
+            </div>
+          </section>
+          <section class="card">
+            <h2>By campaign type</h2>
+            <div class="stat-grid">
+              <div class="stat"><div class="lbl">CPM — on pace %</div><div class="val">${s.totals.cpm.onPacePct}%</div></div>
+              <div class="stat"><div class="lbl">AuctionPlus — on pace %</div><div class="val">${s.totals.auctionPlus.onPacePct}%</div></div>
+            </div>
+          </section>
+          <section class="card">
+            <h2>By assignee</h2>
+            <table>
+              <thead><tr><th>Assignee</th><th class="num">Campaigns</th><th class="num">On pace %</th><th class="num">Critical</th></tr></thead>
+              <tbody>
+                ${(s.byAssignee || []).map(a => `
+                  <tr>
+                    <td>${escapeHtml(a.assignee)}</td>
+                    <td class="num">${a.campaigns}</td>
+                    <td class="num">${a.onPacePct}%</td>
+                    <td class="num">${a.criticalCount}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4" class="muted">No data — upload Pacing Report</td></tr>'}
+              </tbody>
+            </table>
+          </section>
+        `;
+      } catch (e) {
+        el.innerHTML = '<p class="err">' + escapeHtml(e.message) + '</p>';
+      }
     }
 
-    function setUploadStatus(msg, isError) {
-      const el = document.getElementById('upload-status');
-      el.textContent = msg || '';
-      el.style.color = isError ? 'var(--red)' : 'var(--muted)';
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
     }
 
-    function upload() {
+    function stripPrefix(name) {
+      const s = String(name || '');
+      return s.replace(/^\s*\d+:\s*/, '').trim() || s;
+    }
+
+    function sortRows(rows, key, dir) {
+      return [...rows].sort((a, b) => {
+        const va = a[key];
+        const vb = b[key];
+        if (va == null) return 1;
+        if (vb == null) return -1;
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+        return String(va).localeCompare(String(vb)) * dir;
+      });
+    }
+
+    function renderCampaignTable(rows, extraCols) {
+      const h = sortState;
+      const sorted = sortRows(rows, h.key, h.dir);
+      const headers = [
+        { k: 'campaign', label: 'Campaign' },
+        { k: 'campaignType', label: 'Type' },
+        { k: 'status', label: 'Status' },
+        { k: 'flightStart', label: 'Flight start' },
+        { k: 'flightEnd', label: 'Flight end' },
+        { k: 'daysLeft', label: 'Days left', num: true },
+        { k: 'actualImps', label: 'Actual imps', num: true },
+        { k: 'expectedImps', label: 'Expected imps', num: true },
+        { k: 'pacingPct', label: 'Pacing %', num: true },
+        { k: 'pacingLabel', label: 'Pacing' },
+        { k: 'remarks', label: 'Remarks' },
+        { k: 'roas', label: 'ROAS', num: true },
+        { k: 'impsYesterday', label: 'Imps yest.', num: true },
+        { k: 'dailyAvgLeft', label: 'Daily avg left', num: true },
+        { k: 'discrepancyPct', label: 'NXN Δ%', num: true },
+        { k: 'assignee', label: 'Assignee' },
+      ];
+      if (extraCols) {
+        headers.push(
+          { k: 'apActions', label: 'Actions (YTD)', num: true },
+          { k: 'apEcpm', label: 'eCPM' },
+          { k: 'apEcpc', label: 'eCPC' },
+        );
+      }
+
+      const head = headers.map(x => `<th class="${x.num ? 'num' : ''}" data-sort="${x.k}">${x.label}</th>`).join('');
+      const body = sorted.map(c => `<tr>
+        <td title="${escapeHtml(c.campaign)}">${escapeHtml(stripPrefix(c.campaign))}</td>
+        <td>${escapeHtml(c.campaignType || '—')}</td>
+        <td>${escapeHtml(c.status)}</td>
+        <td>${escapeHtml(c.flightStart || '—')}</td>
+        <td>${escapeHtml(c.flightEnd || '—')}</td>
+        <td class="num" style="${c.daysLeft < 7 ? 'color:var(--red)' : ''}">${fmtNum(c.daysLeft)}</td>
+        <td class="num">${fmtNum(c.actualImps)}</td>
+        <td class="num">${fmtNum(c.expectedImps)}</td>
+        <td class="num">${fmtPct(c.pacingPct)}</td>
+        <td>${pacingBadge(c.pacingLabel)}</td>
+        <td>${escapeHtml(c.remarks || '—')}</td>
+        <td class="num">${c.roas != null ? Number(c.roas).toFixed(2) : '—'}</td>
+        <td class="num">${fmtNum(c.impsYesterday)}</td>
+        <td class="num">${fmtNum(c.dailyAvgLeft)}</td>
+        <td class="num">${c.discrepancyPct != null ? c.discrepancyPct.toFixed(1) + '%' : '—'}</td>
+        <td>${escapeHtml(c.assignee || '—')}</td>
+        ${extraCols ? `
+        <td class="num">${fmtNum(c.apActions)}</td>
+        <td>${c.apEcpm != null ? escapeHtml(String(c.apEcpm)) : '—'}</td>
+        <td>${c.apEcpc != null ? escapeHtml(String(c.apEcpc)) : '—'}</td>` : ''}
+      </tr>`).join('');
+
+      return `<table id="campaign-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function attachSortHandlers() {
+      document.querySelectorAll('#campaign-table th[data-sort]').forEach(th => {
+        th.onclick = () => {
+          const k = th.getAttribute('data-sort');
+          if (sortState.key === k) sortState.dir *= -1;
+          else { sortState.key = k; sortState.dir = 1; }
+          const isAp = tableMode === 'ap';
+          const el = document.getElementById(isAp ? 'ap-content' : 'campaigns-content');
+          el.innerHTML = renderCampaignTable(campaignRows, isAp);
+          attachSortHandlers();
+        };
+      });
+    }
+
+    async function loadCampaigns(typeFilter) {
+      const isAp = typeFilter === 'auctionplus';
+      tableMode = isAp ? 'ap' : 'all';
+      const el = document.getElementById(isAp ? 'ap-content' : 'campaigns-content');
+      el.innerHTML = 'Loading…';
+      el.dataset.mode = isAp ? 'ap' : 'all';
+      try {
+        let url = '/api/campaigns';
+        if (isAp) url += '?type=auctionplus';
+        const res = await fetch(url);
+        const rows = await res.json();
+        if (!res.ok) throw new Error(rows.error || 'Failed');
+        campaignRows = rows;
+        sortState = { key: 'campaign', dir: 1 };
+        el.innerHTML = (rows.length ? renderCampaignTable(rows, isAp) : '<p class="muted">No campaigns. Upload Pacing Report and MASTER join.</p>');
+        if (rows.length) attachSortHandlers();
+      } catch (e) {
+        el.innerHTML = '<p class="err">' + escapeHtml(e.message) + '</p>';
+      }
+    }
+
+    async function loadUploadStatus() {
+      const el = document.getElementById('uploads-content');
+      el.innerHTML = 'Loading…';
+      try {
+        const res = await fetch('/api/upload-status');
+        const data = await res.json();
+        const log = data.uploadLog || [];
+        const bw = data.biweeklyUploadedAt || {};
+        const today = new Date().toISOString().slice(0, 10);
+
+        const dailyTypes = ['PACING', 'PERFORMANCE', 'AP_YTD', 'NXN_YESTERDAY', 'AP_DAILY'];
+        const lastByType = {};
+        log.forEach(entry => {
+          const t = entry.type;
+          if (!lastByType[t] || entry.uploadedAt > lastByType[t].uploadedAt) lastByType[t] = entry;
+        });
+
+        const dailyRows = dailyTypes.map(t => {
+          const e = lastByType[t];
+          const ok = e && e.uploadedAt && e.uploadedAt.slice(0, 10) === today;
+          return `<li>${ok ? '✅' : '⚠️'} <code>${t}</code> — ${e ? new Date(e.uploadedAt).toLocaleString() + ' (' + e.rowCount + ' rows)' : 'never'}</li>`;
+        }).join('');
+
+        const logRows = [...log].reverse().slice(0, 40).map(e => `
+          <tr><td>${escapeHtml(e.type)}</td><td>${escapeHtml(e.filename || '—')}</td><td>${e.uploadedAt ? new Date(e.uploadedAt).toLocaleString() : '—'}</td><td class="num">${e.rowCount ?? '—'}</td><td>${escapeHtml(e.status || '')}</td></tr>
+        `).join('');
+
+        el.innerHTML = `
+          <section class="card">
+            <h2>Bi-weekly reference tables</h2>
+            <ul class="checklist">
+              <li>MASTER — ${bw.master ? new Date(bw.master).toLocaleString() : 'not uploaded'}</li>
+              <li>DSP LOOKUP — ${bw.dspLookup ? new Date(bw.dspLookup).toLocaleString() : 'not uploaded'}</li>
+              <li>Campaign Start/End — ${bw.campaignDates ? new Date(bw.campaignDates).toLocaleString() : 'not uploaded'}</li>
+            </ul>
+          </section>
+          <section class="card">
+            <h2>Daily uploads (today = ${today})</h2>
+            <ul class="checklist">${dailyRows}</ul>
+          </section>
+          <section class="card">
+            <h2>Upload log (latest 40)</h2>
+            <table>
+              <thead><tr><th>Type</th><th>File</th><th>Time</th><th class="num">Rows</th><th>Status</th></tr></thead>
+              <tbody>${logRows || '<tr><td colspan="5" class="muted">No uploads yet</td></tr>'}</tbody>
+            </table>
+          </section>
+        `;
+      } catch (e) {
+        el.innerHTML = '<p class="err">' + escapeHtml(e.message) + '</p>';
+      }
+    }
+
+    function setUploadMsg(text, isErr) {
+      const el = document.getElementById('upload-msg');
+      el.textContent = text || '';
+      el.style.color = isErr ? 'var(--red)' : 'var(--muted)';
+    }
+
+    async function uploadFile() {
       const input = document.getElementById('file-input');
       if (!input.files || !input.files[0]) {
-        setUploadStatus('Choose a file first.', true);
+        setUploadMsg('Choose a file first.', true);
         return;
       }
-      const formData = new FormData();
-      formData.append('file', input.files[0]);
-      setUploadStatus('Uploading…', false);
-      fetch('/api/upload', {
-        method: 'POST',
-        body: formData,
-      })
-        .then(async (res) => {
-          const body = await res.json();
-          if (!res.ok || !body.ok) {
-            setUploadStatus(body.error || 'Upload failed.', true);
-            return;
-          }
-          setUploadStatus(body.message || 'Upload succeeded.', false);
-          load();
-        })
-        .catch(() => {
-          setUploadStatus('Upload failed. Check server logs.', true);
-        });
+      const fd = new FormData();
+      fd.append('file', input.files[0]);
+      setUploadMsg('Uploading…', false);
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        const body = await res.json();
+        if (!res.ok || !body.ok) {
+          setUploadMsg(body.error || 'Upload failed', true);
+          return;
+        }
+        setUploadMsg(body.message || 'OK', false);
+        loadSummary();
+        if (document.getElementById('panel-campaigns').classList.contains('active')) loadCampaigns('');
+        if (document.getElementById('panel-ap').classList.contains('active')) loadCampaigns('auctionplus');
+        if (document.getElementById('panel-uploads').classList.contains('active')) loadUploadStatus();
+      } catch {
+        setUploadMsg('Network error', true);
+      }
     }
 
-    function load() {
-      fetch('/api/campaign-performance')
-        .then(res => res.json())
-        .then(data => {
-          document.getElementById('campaign-meta').textContent =
-            `Campaign: ${data.campaignName} · Start: ${data.campaignStartDate} · Data as of: ${new Date(data.asOf).toLocaleString()}`;
-
-          document.getElementById('ytd-content').innerHTML = renderSummary(data, data.ytd);
-          document.getElementById('life-content').innerHTML = renderSummary(data, data.lifeOfCampaign);
-          document.getElementById('current-content').innerHTML =
-            `<p style="color:var(--muted);font-size:0.85rem;margin-bottom:12px">${data.current.periodLabel}</p>` +
-            renderSummary(data, data.current);
-
-          document.getElementById('weekly-content').innerHTML = renderTable(
-            [
-              { label: 'Week' },
-              { label: 'Impressions', class: 'num' },
-              { label: 'Target', class: 'num' },
-              { label: 'Pacing', class: 'num' },
-              { label: 'Spend', class: 'num' },
-              { label: 'Revenue', class: 'num' },
-              { label: 'ROAS', class: 'num' },
-            ],
-            data.weekly,
-            (w) => [
-              w.label,
-              formatNum(w.impressions),
-              formatNum(w.impressionTarget),
-              `<span class="pacing-badge ${pacingClass(w.pacingPct)}">${w.pacingPct}%</span>`,
-              '$' + Number(w.spend).toLocaleString(undefined, { maximumFractionDigits: 0 }),
-              '$' + Number(w.revenue).toLocaleString(undefined, { maximumFractionDigits: 0 }),
-              `<span class="roas">${w.roas}x</span>`,
-            ]
-          );
-
-          document.getElementById('monthly-content').innerHTML = renderTable(
-            [
-              { label: 'Month' },
-              { label: 'Impressions', class: 'num' },
-              { label: 'Target', class: 'num' },
-              { label: 'Pacing', class: 'num' },
-              { label: 'Spend', class: 'num' },
-              { label: 'Revenue', class: 'num' },
-              { label: 'ROAS', class: 'num' },
-            ],
-            data.monthly,
-            (m) => [
-              m.period,
-              formatNum(m.impressions),
-              formatNum(m.impressionTarget),
-              `<span class="pacing-badge ${pacingClass(m.pacingPct)}">${m.pacingPct}%</span>`,
-              '$' + Number(m.spend).toLocaleString(undefined, { maximumFractionDigits: 0 }),
-              '$' + Number(m.revenue).toLocaleString(undefined, { maximumFractionDigits: 0 }),
-              `<span class="roas">${m.roas}x</span>`,
-            ]
-          );
-        })
-        .catch(() => {
-          ['ytd-content','life-content','current-content','weekly-content','monthly-content'].forEach(id => {
-            document.getElementById(id).innerHTML = '<p class="error">Failed to load data. Is the server running?</p>';
-          });
-        });
+    async function pullGmail() {
+      setUploadMsg('Gmail pull…', false);
+      try {
+        const res = await fetch('/api/gmail-pull', { method: 'POST' });
+        const body = await res.json();
+        setUploadMsg(body.error || body.message || (body.ok ? 'OK' : 'Failed'), !body.ok);
+      } catch {
+        setUploadMsg('Gmail pull failed', true);
+      }
     }
 
-    load();
+    loadSummary();
   </script>
 </body>
 </html>
