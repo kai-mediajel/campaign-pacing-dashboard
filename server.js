@@ -1,8 +1,9 @@
 const express = require('express');
 const path = require('path');
 const multer = require('multer');
-const { getStoreCounts } = require('./lib/store');
+const { store, getStoreCounts } = require('./lib/store');
 const { ingestReport } = require('./lib/ingest');
+const { buildCampaignsList, getCampaignByNxnId, getSummary } = require('./lib/campaigns');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -179,6 +180,62 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
   }
 });
 
+// Campaign pacing API (PLAN.md §6g)
+app.get('/api/campaigns', (req, res) => {
+  try {
+    const statusFilter = req.query.status === 'all' ? 'all' : 'live';
+    const campaignTypeFilter = req.query.type ? String(req.query.type) : undefined;
+    const list = buildCampaignsList({ statusFilter, campaignTypeFilter });
+    res.json(list);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to build campaigns.' });
+  }
+});
+
+app.get('/api/campaign/:nxnId', (req, res) => {
+  try {
+    const c = getCampaignByNxnId(req.params.nxnId);
+    if (!c) return res.status(404).json({ error: 'Campaign not found.' });
+    res.json(c);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load campaign.' });
+  }
+});
+
+app.get('/api/summary', (req, res) => {
+  try {
+    res.json(getSummary());
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to build summary.' });
+  }
+});
+
+app.get('/api/upload-status', (req, res) => {
+  res.json({
+    uploadLog: store.uploadLog,
+    biweeklyUploadedAt: store.biweeklyUploadedAt,
+  });
+});
+
+app.post('/api/gmail-pull', async (req, res) => {
+  try {
+    const { pullAllDailyReports } = require('./lib/gmail');
+    const result = await pullAllDailyReports();
+    const status = result.ok ? 200 : 503;
+    res.status(status).json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gmail pull failed.',
+      results: [],
+    });
+  }
+});
+
 // Simple health check
 app.get('/api/health', (req, res) => {
   res.json({
@@ -197,6 +254,5 @@ app.use((req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
   console.log(`  Dashboard: http://localhost:${PORT}/`);
-  console.log(`  API:       http://localhost:${PORT}/api/campaign-performance`);
-  console.log(`  Upload:    http://localhost:${PORT}/api/upload (POST, multipart/form-data, field \"file\")`);
+  console.log(`  APIs:      /api/campaigns /api/summary /api/upload /api/upload-status /api/gmail-pull`);
 });
