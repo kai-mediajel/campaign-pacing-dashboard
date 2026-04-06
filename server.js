@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const multer = require('multer');
+const { getStoreCounts } = require('./lib/store');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -168,7 +169,11 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
 
 // Simple health check
 app.get('/api/health', (req, res) => {
-  res.json({ healthy: true, hasUploadedData: !!uploadedPerformance });
+  res.json({
+    healthy: true,
+    hasUploadedData: !!uploadedPerformance,
+    storeStatus: getStoreCounts(),
+  });
 });
 
 // 404 handler
