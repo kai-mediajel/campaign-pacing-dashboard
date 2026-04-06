@@ -146,9 +146,9 @@
       <div class="upload-bar">
         <div>
           <strong>Upload data:</strong>
-          <span>JSON file matching the /api/campaign-performance structure.</span>
+          <span>CSV/XLSX reports (auto-detected) or legacy JSON matching <code>/api/campaign-performance</code>.</span>
         </div>
-        <input type="file" id="file-input" accept=".json,application/json">
+        <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json">
         <button class="btn" onclick="upload()">Upload & refresh</button>
         <span class="upload-status" id="upload-status"></span>
       </div>
@@ -243,7 +243,7 @@
     function upload() {
       const input = document.getElementById('file-input');
       if (!input.files || !input.files[0]) {
-        setUploadStatus('Choose a JSON file first.', true);
+        setUploadStatus('Choose a file first.', true);
         return;
       }
       const formData = new FormData();
@@ -253,13 +253,13 @@
         method: 'POST',
         body: formData,
       })
-        .then(res => res.json())
-        .then(body => {
-          if (!body.ok) {
+        .then(async (res) => {
+          const body = await res.json();
+          if (!res.ok || !body.ok) {
             setUploadStatus(body.error || 'Upload failed.', true);
             return;
           }
-          setUploadStatus('Upload succeeded. Using uploaded data.', false);
+          setUploadStatus(body.message || 'Upload succeeded.', false);
           load();
         })
         .catch(() => {

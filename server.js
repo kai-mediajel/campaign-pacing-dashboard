@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const multer = require('multer');
 const { getStoreCounts } = require('./lib/store');
+const { ingestReport } = require('./lib/ingest');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -143,27 +144,38 @@ app.get('/api/campaign-performance', (req, res) => {
   res.json(getCampaignPerformance());
 });
 
-// API: upload performance data as JSON file
-// Expected file format: JSON matching the shape of /api/campaign-performance response
-// (ytd, lifeOfCampaign, current, weekly, monthly, etc.)
+// API: upload reports — CSV/XLSX auto-detect, or legacy JSON campaign-performance export
 app.post('/api/upload', upload.single('file'), (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ error: 'No file uploaded. Please choose a JSON file.' });
+      return res.status(400).json({ error: 'No file uploaded. Please choose a file.' });
     }
 
-    const text = req.file.buffer.toString('utf8');
-    const parsed = JSON.parse(text);
-
-    if (!parsed || typeof parsed !== 'object') {
-      return res.status(400).json({ error: 'Uploaded file must contain a JSON object.' });
+    const result = ingestReport(req.file.buffer, req.file.originalname);
+    if (!result.ok) {
+      return res.status(400).json({ ok: false, error: result.error || 'Upload failed.' });
     }
 
-    uploadedPerformance = parsed;
-    return res.json({ ok: true, message: 'Campaign data uploaded and will now be used instead of mock data.' });
+    if (result.legacyJson) {
+      uploadedPerformance = result.legacyJson;
+    }
+
+    return res.json({
+      ok: true,
+      reportType: result.reportType,
+      rowCount: result.rowCount,
+      uploadedAt: result.uploadedAt,
+      message:
+        result.reportType === 'LEGACY_JSON'
+          ? 'Campaign JSON data uploaded and will now be used instead of mock data.'
+          : `Report processed and stored (${result.reportType}).`,
+    });
   } catch (err) {
     console.error('Failed to process uploaded file:', err);
-    return res.status(400).json({ error: 'Failed to parse file. Ensure it is valid JSON.' });
+    return res.status(500).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Upload failed.',
+    });
   }
 });
 
