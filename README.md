@@ -1,6 +1,6 @@
-# Simple Express App
+# Campaign Pacing Dashboard
 
-A Node.js Express app that serves a **report-style dashboard** on **localhost:3000**, with status API and health check.
+Node.js **Express** app that replaces the Google Sheet workflow for **campaign pacing**, **ROAS**, and **report uploads**. Data lives in an **in-memory store** (resets on restart). Run locally on **http://localhost:3000** by default.
 
 ## Quick start
 
@@ -9,46 +9,69 @@ npm install
 npm start
 ```
 
-Then open **http://localhost:3000** in your browser.
+Open **http://localhost:3000**. Use the tabs: **Summary**, **Campaign Table**, **AuctionPlus**, **Upload Status**.
 
-## What you get
+## Data flow (overview)
 
-- **Home page** — Report dashboard showing server status, uptime, Node version, and platform.
-- **Live data** — The page fetches `/api/status` to show current server info; use “Refresh report” to update.
-- **API endpoints:**
-  - `GET /` — HTML report page
-  - `GET /api/status` — JSON: status, uptime, port, Node version, platform, timestamp
-  - `GET /api/health` — JSON: `{ "healthy": true }` for monitoring
-- **404 page** — Custom page for unknown routes.
-- **Request logging** — Each request is logged to the console with method, path, and timestamp.
+1. **Bi-weekly** (overwrite): MASTER CAMPAIGN ID JOIN LOOKUP, DSP CAMPAIGN ID AND NAME LOOKUPS, Campaign Start End.
+2. **Daily** (append / upsert): Pacing Report, Advertiser Performance Report, AP Campaigns YTD.
+3. **Daily** (overwrite): Auction Plus Report Daily, Yesterday Spend Monitoring.
 
-## Project structure
+Files are **CSV or Excel** (`.csv`, `.xlsx`, `.xls`). The server **auto-detects** the report from column headers. Row 1 may be a metadata line starting with `Data range:` (skipped automatically).
 
-```
-.
-├── server.js           # Express server, routes, and APIs
-├── package.json
-├── public/
-│   ├── index.html     # Report dashboard (main page)
-│   └── 404.html       # Not found page
-└── README.md
-```
+**Legacy:** you can still upload a **JSON** file shaped like `/api/campaign-performance` to override the old demo payload.
+
+## API
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/campaigns` | Computed campaigns (query: `status=all`, `type=cpm\|auctionplus`) |
+| `GET` | `/api/campaign/:nxnId` | One campaign by NXN (DSP insertion order) ID |
+| `GET` | `/api/summary` | Aggregate counts, by assignee, pacing distribution |
+| `GET` | `/api/upload-status` | `uploadLog` + `biweeklyUploadedAt` |
+| `POST` | `/api/upload` | Multipart field `file` — tabular reports or legacy JSON |
+| `POST` | `/api/gmail-pull` | Gmail stub (requires `credentials.json` + `token.json`; see below) |
+| `GET` | `/api/health` | Health + `storeStatus` row counts |
+| `GET` | `/api/campaign-performance` | Legacy JSON demo / uploaded override |
+
+## Gmail automation (optional)
+
+1. Create a Google Cloud project and enable the **Gmail API**.
+2. Create **OAuth 2.0** credentials (Desktop app). Save as **`credentials.json`** in the project root.
+3. Run a one-time OAuth flow to produce **`token.json`** (not included in this repo).
+
+The **Pull from Gmail** button calls `POST /api/gmail-pull`. The current build verifies credentials and connectivity; full attachment download can be extended in `lib/gmail.js`.
 
 ## Configuration
 
-- **Port:** Default is `3000`. Override with the `PORT` environment variable, e.g. `PORT=4000 npm start`.
+- **Port:** `PORT` environment variable (default `3000`).
 
 ## Requirements
 
-- Node.js 18 or newer
-- npm (comes with Node)
+- Node.js 18+
 
-## Details for this report
+## Project layout
 
-The dashboard is designed as a single-page “server report”:
+```
+.
+├── server.js
+├── lib/
+│   ├── store.js          # In-memory store
+│   ├── parseFile.js      # CSV / XLSX parsing
+│   ├── reports.js        # Report detection + field cleaning
+│   ├── ingest.js         # Upload routing into store
+│   ├── masterJoin.js     # MASTER table ID resolution
+│   ├── campaigns.js      # ROAS, pacing, API shapes
+│   └── gmail.js          # Gmail pull (optional)
+├── public/
+│   ├── index.html
+│   └── 404.html
+├── PLAN.md               # Implementation spec
+└── README.md
+```
 
-1. **Status section** — Filled from `/api/status`: server state, port, uptime (e.g. `0h 2m 15s`), Node.js version, and OS platform.
-2. **Endpoints section** — Links to `/`, `/api/status`, and `/api/health` with short descriptions.
-3. **About section** — Short explanation of how the report works and how to run the app.
+## Notes
 
-All styling is inline in `public/index.html` (dark theme, responsive). No build step or extra front-end dependencies.
+- **SPEND** in performance reports may include `$` and commas; the server stores **`SPEND_CLEAN`**.
+- Campaigns missing from MASTER still appear with `campaignType: "unknown"` and `nxnId: null` where applicable.
+- **No auth / HTTPS / database** in this local setup; the structure is meant to allow SQLite or Postgres later.
