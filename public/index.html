@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campaign Pacing & ROAS — Performance Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0c0f14;
+      --card: #151922;
+      --border: #2a3142;
+      --text: #e6e9f0;
+      --muted: #8b92a8;
+      --accent: #5b7cff;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .dashboard { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+    }
+
+    h1 { font-size: 1.6rem; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .campaign-meta { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    section h2 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+    }
+
+    .metric {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .metric .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .metric .value { font-size: 1.25rem; font-weight: 600; }
+    .metric .value.mono { font-family: ui-monospace, monospace; }
+
+    .pacing-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .pacing-badge.on-track { background: rgba(52, 211, 153, 0.2); color: var(--green); }
+    .pacing-badge.ahead { background: rgba(52, 211, 153, 0.25); color: var(--green); }
+    .pacing-badge.behind { background: rgba(248, 113, 113, 0.2); color: var(--red); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; }
+    .roas { color: var(--green); font-family: ui-monospace, monospace; }
+
+    .loading { color: var(--muted); padding: 24px; text-align: center; }
+    .error { color: var(--red); padding: 24px; }
+
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      border: none;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn:hover { filter: brightness(1.1); }
+
+    .upload-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .upload-bar input[type="file"] {
+      font-size: 0.8rem;
+      max-width: 260px;
+    }
+
+    .upload-status {
+      margin-left: auto;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header>
+      <h1>Campaign Pacing & ROAS</h1>
+      <p class="subtitle">Impression pacing and return on ad spend — YTD, life of campaign, current period, weekly and monthly views</p>
+      <p class="campaign-meta" id="campaign-meta">Loading…</p>
+      <div class="upload-bar">
+        <div>
+          <strong>Upload data:</strong>
+          <span>JSON file matching the /api/campaign-performance structure.</span>
+        </div>
+        <input type="file" id="file-input" accept=".json,application/json">
+        <button class="btn" onclick="upload()">Upload & refresh</button>
+        <span class="upload-status" id="upload-status"></span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Year to Date (YTD)</h2>
+      <div id="ytd-content" class="loading">Loading…</div>
+    </section>
+
+    <section>
+      <h2>Life of Campaign (Start Date → Today)</h2>
+      <div id="life-content" class="loading">Loading…</div>
+    </section>
+
+    <section>
+      <h2>Current Period — Pacing & ROAS</h2>
+      <div id="current-content" class="loading">Loading…</div>
+    </section>
+
+    <section>
+      <h2>Weekly View</h2>
+      <div id="weekly-content" class="loading">Loading…</div>
+    </section>
+
+    <section>
+      <h2>Monthly View</h2>
+      <div id="monthly-content" class="loading">Loading…</div>
+    </section>
+
+    <button class="btn" onclick="load()">Refresh data</button>
+  </div>
+
+  <script>
+    function pacingClass(pct) {
+      if (pct >= 98 && pct <= 105) return 'on-track';
+      if (pct > 105) return 'ahead';
+      return 'behind';
+    }
+
+    function pacingLabel(pct) {
+      if (pct >= 98 && pct <= 105) return 'On track';
+      if (pct > 105) return 'Ahead of pace';
+      return 'Behind pace';
+    }
+
+    function formatNum(n) {
+      return Number(n).toLocaleString();
+    }
+
+    function renderSummary(data, fields) {
+      const pct = fields.pacingPct;
+      return `
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="label">Impressions</div>
+            <div class="value mono">${formatNum(fields.impressions)}</div>
+            <div class="label" style="margin-top:6px">Target ${formatNum(fields.impressionTarget)}</div>
+          </div>
+          <div class="metric">
+            <div class="label">Pacing</div>
+            <div class="value"><span class="pacing-badge ${pacingClass(pct)}">${pct}% — ${pacingLabel(pct)}</span></div>
+          </div>
+          <div class="metric">
+            <div class="label">Spend</div>
+            <div class="value">${fields.spendFormatted}</div>
+          </div>
+          <div class="metric">
+            <div class="label">Revenue</div>
+            <div class="value">${fields.revenueFormatted}</div>
+          </div>
+          <div class="metric">
+            <div class="label">ROAS</div>
+            <div class="value roas">${fields.roas}x</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTable(headers, rows, rowFn) {
+      const thead = headers.map(h => `<th class="${h.class || ''}">${h.label}</th>`).join('');
+      const body = rows.map(row => `<tr>${rowFn(row).map((c, i) => `<td class="${headers[i].class || ''}">${c}</td>`).join('')}</tr>`).join('');
+      return `<table><thead><tr>${thead}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function setUploadStatus(msg, isError) {
+      const el = document.getElementById('upload-status');
+      el.textContent = msg || '';
+      el.style.color = isError ? 'var(--red)' : 'var(--muted)';
+    }
+
+    function upload() {
+      const input = document.getElementById('file-input');
+      if (!input.files || !input.files[0]) {
+        setUploadStatus('Choose a JSON file first.', true);
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+      setUploadStatus('Uploading…', false);
+      fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
+        .then(res => res.json())
+        .then(body => {
+          if (!body.ok) {
+            setUploadStatus(body.error || 'Upload failed.', true);
+            return;
+          }
+          setUploadStatus('Upload succeeded. Using uploaded data.', false);
+          load();
+        })
+        .catch(() => {
+          setUploadStatus('Upload failed. Check server logs.', true);
+        });
+    }
+
+    function load() {
+      fetch('/api/campaign-performance')
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('campaign-meta').textContent =
+            `Campaign: ${data.campaignName} · Start: ${data.campaignStartDate} · Data as of: ${new Date(data.asOf).toLocaleString()}`;
+
+          document.getElementById('ytd-content').innerHTML = renderSummary(data, data.ytd);
+          document.getElementById('life-content').innerHTML = renderSummary(data, data.lifeOfCampaign);
+          document.getElementById('current-content').innerHTML =
+            `<p style="color:var(--muted);font-size:0.85rem;margin-bottom:12px">${data.current.periodLabel}</p>` +
+            renderSummary(data, data.current);
+
+          document.getElementById('weekly-content').innerHTML = renderTable(
+            [
+              { label: 'Week' },
+              { label: 'Impressions', class: 'num' },
+              { label: 'Target', class: 'num' },
+              { label: 'Pacing', class: 'num' },
+              { label: 'Spend', class: 'num' },
+              { label: 'Revenue', class: 'num' },
+              { label: 'ROAS', class: 'num' },
+            ],
+            data.weekly,
+            (w) => [
+              w.label,
+              formatNum(w.impressions),
+              formatNum(w.impressionTarget),
+              `<span class="pacing-badge ${pacingClass(w.pacingPct)}">${w.pacingPct}%</span>`,
+              '$' + Number(w.spend).toLocaleString(undefined, { maximumFractionDigits: 0 }),
+              '$' + Number(w.revenue).toLocaleString(undefined, { maximumFractionDigits: 0 }),
+              `<span class="roas">${w.roas}x</span>`,
+            ]
+          );
+
+          document.getElementById('monthly-content').innerHTML = renderTable(
+            [
+              { label: 'Month' },
+              { label: 'Impressions', class: 'num' },
+              { label: 'Target', class: 'num' },
+              { label: 'Pacing', class: 'num' },
+              { label: 'Spend', class: 'num' },
+              { label: 'Revenue', class: 'num' },
+              { label: 'ROAS', class: 'num' },
+            ],
+            data.monthly,
+            (m) => [
+              m.period,
+              formatNum(m.impressions),
+              formatNum(m.impressionTarget),
+              `<span class="pacing-badge ${pacingClass(m.pacingPct)}">${m.pacingPct}%</span>`,
+              '$' + Number(m.spend).toLocaleString(undefined, { maximumFractionDigits: 0 }),
+              '$' + Number(m.revenue).toLocaleString(undefined, { maximumFractionDigits: 0 }),
+              `<span class="roas">${m.roas}x</span>`,
+            ]
+          );
+        })
+        .catch(() => {
+          ['ytd-content','life-content','current-content','weekly-content','monthly-content'].forEach(id => {
+            document.getElementById(id).innerHTML = '<p class="error">Failed to load data. Is the server running?</p>';
+          });
+        });
+    }
+
+    load();
+  </script>
+</body>
+</html>
