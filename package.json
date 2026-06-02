@@ -4,16 +4,20 @@
   "description": "Node.js Express app with a report-style dashboard running on localhost:3000",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "gmail-auth": "node scripts/gmail-auth.js"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "dependencies": {
+    "adm-zip": "^0.5.17",
     "csv-parse": "^6.2.1",
+    "dotenv": "^17.4.2",
     "express": "^4.18.2",
     "googleapis": "^171.4.0",
     "multer": "^2.1.1",
+    "node-cron": "^3.0.3",
     "xlsx": "^0.18.5"
   }
 }

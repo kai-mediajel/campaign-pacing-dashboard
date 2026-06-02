@@ -3,506 +3,3101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Campaign Pacing Dashboard</title>
+  <title>Pacing ROAS Dashboard</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
-      --bg: #0c0f14;
-      --card: #151922;
-      --border: #2a3142;
-      --text: #e6e9f0;
-      --muted: #8b92a8;
-      --accent: #5b7cff;
-      --green: #34d399;
-      --amber: #fbbf24;
-      --red: #f87171;
+      --bg:       #F5F7FA;
+      --card:     #FFFFFF;
+      --border:   #E5E7EB;
+      --primary:  #1A1A2E;
+      --accent:   #00C4B4;
+      --text:     #1C1C1C;
+      --muted:    #6B7280;
+      --green:    #10B981;
+      --amber:    #F59E0B;
+      --red:      #EF4444;
+      --blue:     #3B82F6;
+      --green-bg: #D1FAE5;
+      --green-fg: #047857;
+      --amber-bg: #FEF3C7;
+      --amber-fg: #B45309;
+      --red-bg:   #FEE2E2;
+      --red-fg:   #B91C1C;
+      --shadow:   0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
     }
+
     body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       line-height: 1.5;
-      padding: 24px;
     }
-    .wrap { max-width: 1400px; margin: 0 auto; }
-    header {
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 20px;
-      margin-bottom: 20px;
-    }
-    h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; }
 
-    .tabs {
+    /* ── Layout ─────────────────────────────────────── */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px;
+      min-width: 240px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-direction: column;
+      padding: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-logo {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+    .sidebar-logo .logo-accent {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 2px;
+      margin-right: 8px;
+      vertical-align: middle;
+      position: relative; top: -1px;
+    }
+    .sidebar-logo .sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-nav { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .sidebar-nav label {
+      display: block;
+      padding: 2px 20px 8px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .sidebar-nav button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 9px 20px;
+      font-size: 0.875rem;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 0;
+      transition: background 0.1s, color 0.1s;
+    }
+    .sidebar-nav button:hover { background: var(--bg); color: var(--text); }
+    .sidebar-nav button.active {
+      background: rgba(0, 196, 180, 0.08);
+      color: var(--accent);
+      font-weight: 600;
+      border-right: 3px solid var(--accent);
+    }
+
+    .sidebar-uploads {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex: 1;
+    }
+    .sidebar-uploads h3 {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .upload-item { margin-bottom: 14px; }
+    .upload-item label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .upload-item input[type="file"] {
+      width: 100%;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .upload-item input[type="file"]::file-selector-button {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      color: var(--text);
+      margin-right: 8px;
+    }
+
+    .sidebar-footer {
+      padding: 16px 20px;
+    }
+
+    /* ── Main ────────────────────────────────────────── */
+    .main { flex: 1; padding: 28px 32px; min-width: 0; }
+
+    .page-header {
+      margin-bottom: 24px;
+    }
+    .page-header h2 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+    .page-header .sub {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .section-divider {
+      border: none;
+      border-bottom: 2px solid var(--accent);
+      margin-bottom: 20px;
+      width: 40px;
+    }
+
+    /* ── Cards ───────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 20px 24px;
       margin-bottom: 20px;
     }
-    .tabs button {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 18px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.9rem;
-    }
-    .tabs button:hover { border-color: var(--accent); }
-    .tabs button.active {
-      background: rgba(91, 124, 255, 0.15);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    section.card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px 24px;
+    .card-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
       margin-bottom: 16px;
     }
-    section.card h2 {
-      font-size: 0.75rem;
+
+    /* ── KPI grid ────────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+    .kpi-label {
+      font-size: 0.7rem;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.amber { color: var(--amber); }
+    .kpi-value.red   { color: var(--red);   }
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.35;
     }
 
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 12px;
-    }
-    .stat {
+    /* ── Pacing bar ───────────────────────────────────── */
+    .pacing-bar {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
       background: var(--bg);
+      margin-top: 12px;
+    }
+    .pacing-bar .seg-green { background: var(--green); }
+    .pacing-bar .seg-amber { background: var(--amber); }
+    .pacing-bar .seg-red   { background: var(--red);   }
+    .bar-legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .bar-legend span { display: flex; align-items: center; gap: 5px; }
+    .bar-legend .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* ── Table ───────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+
+    /* Report table: toolbar + synced top H-scroll + viewport (no need to scroll page to reach H-bar) */
+    .report-shell { margin-bottom: 20px; }
+    .report-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px 16px;
+      margin-bottom: 12px;
+      padding: 14px 16px;
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 14px;
+      box-shadow: var(--shadow);
     }
-    .stat .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
-    .stat .val { font-size: 1.35rem; font-weight: 600; margin-top: 4px; }
-
-    .bar {
-      display: flex;
-      height: 28px;
-      border-radius: 6px;
-      overflow: hidden;
-      margin-top: 10px;
+    .report-toolbar .field label {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .report-toolbar input[type="search"],
+    .report-toolbar select {
+      font-size: 0.85rem;
+      padding: 8px 10px;
       border: 1px solid var(--border);
+      border-radius: 6px;
+      min-width: 200px;
+      background: #fff;
     }
-    .bar span { display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #fff; }
-    .bar .g { background: rgba(52, 211, 153, 0.45); }
-    .bar .y { background: rgba(251, 191, 36, 0.45); }
-    .bar .r { background: rgba(248, 113, 113, 0.45); }
-
+    .report-toolbar select { min-width: 140px; cursor: pointer; }
+    .report-toolbar .columns-popover {
+      position: relative;
+    }
+    .report-toolbar .columns-popover summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .report-toolbar .columns-popover summary::-webkit-details-marker { display: none; }
+    .report-toolbar .columns-panel {
+      position: absolute;
+      z-index: 20;
+      right: 0;
+      top: 100%;
+      margin-top: 6px;
+      min-width: 280px;
+      max-height: min(70vh, 420px);
+      overflow-y: auto;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .report-toolbar .columns-panel label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: normal;
+      margin-bottom: 6px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .report-toolbar .columns-panel label input { flex-shrink: 0; }
+    .report-toolbar .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-left: auto;
+      align-self: center;
+    }
+    .hscroll-top-wrap {
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .hscroll-bar {
+      overflow-x: auto;
+      overflow-y: hidden;
+      height: 14px;
+      cursor: default;
+    }
+    .hscroll-bar::-webkit-scrollbar { height: 10px; }
+    .hscroll-inner { height: 1px; pointer-events: none; }
+    .hscroll-viewport {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: min(70vh, calc(100vh - 260px));
+      border: 1px solid var(--border);
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      background: var(--card);
+    }
+    .hscroll-viewport table { margin: 0; }
+    .hscroll-viewport .card { border: none; box-shadow: none; margin: 0; border-radius: 0; }
+    /* Sticky column headers inside the report scroll area (vertical scroll) */
+    .hscroll-viewport thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--bg);
+      box-shadow: 0 1px 0 var(--border);
+    }
+    /* First column: sticky on horizontal scroll + stays above body when scrolling vertically */
+    .hscroll-viewport thead th.sticky-col {
+      left: 0;
+      z-index: 15;
+      box-shadow: 0 1px 0 var(--border), 2px 0 0 var(--border);
+    }
+    .hscroll-viewport tbody td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      background: var(--card);
+      box-shadow: 2px 0 0 rgba(0, 0, 0, 0.06);
+    }
+    tr:hover td.sticky-col { background: rgba(0, 196, 180, 0.03); }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
-    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
     th {
+      background: var(--bg);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 2px solid var(--border);
       cursor: pointer;
       user-select: none;
+      white-space: nowrap;
     }
     th:hover { color: var(--accent); }
+    td.campaign-cell {
+      max-width: 22rem;
+      white-space: normal;
+      word-break: break-word;
+      font-weight: 500;
+      color: var(--text);
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tr:hover td { background: rgba(255,255,255,0.02); }
+    tr:hover td { background: rgba(0, 196, 180, 0.03); }
 
+    /* ── Badges ─────────────────────────────────────── */
     .badge {
       display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
       font-weight: 600;
+      white-space: nowrap;
     }
-    .badge.green { background: rgba(52,211,153,0.2); color: var(--green); }
-    .badge.yellow { background: rgba(251,191,36,0.2); color: var(--amber); }
-    .badge.red { background: rgba(248,113,113,0.2); color: var(--red); }
-    .badge.neutral { background: rgba(139,146,168,0.2); color: var(--muted); }
+    .badge.green  { background: var(--green-bg); color: var(--green-fg); }
+    .badge.yellow { background: var(--amber-bg); color: var(--amber-fg); }
+    .badge.red    { background: var(--red-bg);   color: var(--red-fg);   }
+    .badge.blue   { background: #DBEAFE; color: #1D4ED8; }
+    .badge.neutral{ background: #F3F4F6; color: var(--muted); }
 
+    /* ── Buttons ─────────────────────────────────────── */
     .btn {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       background: var(--accent);
       color: #fff;
       padding: 8px 16px;
       border-radius: 6px;
       font-size: 0.85rem;
+      font-weight: 500;
       border: none;
       cursor: pointer;
-      margin-right: 8px;
-      margin-top: 8px;
+      transition: filter 0.15s;
     }
-    .btn:hover { filter: brightness(1.1); }
+    .btn:hover { filter: brightness(0.92); }
     .btn.secondary {
-      background: transparent;
-      border: 1px solid var(--border);
+      background: var(--card);
       color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { background: var(--bg); }
+    .btn.sm { padding: 5px 12px; font-size: 0.78rem; }
+
+    /* ── Upload area ─────────────────────────────────── */
+    .upload-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) { .upload-section { grid-template-columns: 1fr; } }
+    .upload-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .upload-panel strong {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 6px;
     }
 
-    .upload-row {
+    /* ── Utils ──────────────────────────────────────── */
+    .loading { color: var(--muted); padding: 40px 0; text-align: center; font-size: 0.9rem; }
+    .err { color: var(--red); font-size: 0.85rem; margin-top: 8px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .checklist { list-style: none; }
+    .checklist li {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    code {
+      font-size: 0.78rem;
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--primary);
+    }
+    .pre-wrap {
+      white-space: pre-wrap;
+      font-size: 0.78rem;
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      max-height: 180px;
+      overflow: auto;
+    }
+    .upload-msg-row {
+      display: flex;
       align-items: center;
       gap: 10px;
       margin-top: 12px;
       font-size: 0.85rem;
-      color: var(--muted);
     }
-    .err { color: var(--red); font-size: 0.85rem; margin-top: 8px; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .loading { color: var(--muted); padding: 20px; }
-    .checklist { list-style: none; }
-    .checklist li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-    code { font-size: 0.8rem; background: var(--bg); padding: 2px 6px; border-radius: 4px; }
+    #upload-msg { color: var(--muted); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .gmail-details summary { cursor: pointer; color: var(--accent); font-size: 0.8rem; }
+    .gmail-details ol { margin: 10px 0 0 18px; font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
+    .gmail-details a { color: var(--accent); }
+    .btn-pull-compact {
+      font-size: 0.62rem;
+      padding: 3px 8px;
+      line-height: 1.35;
+      border-radius: 4px;
+      font-weight: 500;
+      min-height: auto;
+    }
+    .sidebar-footer .btn-pull-compact {
+      width: 100%;
+      justify-content: center;
+    }
+    .pull-status-line {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      min-height: 1.25em;
+    }
+    .pull-status-line + .pull-status-line,
+    .pull-status-line.narrow-top { margin-top: 6px; }
+    .pull-indicator {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+    .pull-indicator--ok {
+      background: var(--green-bg);
+      color: var(--green-fg);
+    }
+    .pull-indicator--pending {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .pull-indicator--bad {
+      background: var(--red-bg);
+      color: var(--red-fg);
+    }
+    .pull-indicator--warn {
+      background: var(--amber-bg);
+      color: var(--amber-fg);
+    }
+    .report-schema-details { margin-top: 0; font-size: 0.82rem; }
+    .report-schema-details + .report-schema-details { margin-top: 12px; }
+    .report-schema-details summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 0.8rem;
+      user-select: none;
+    }
+    .report-schema-details .schema-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+      margin: 10px 0 4px;
+    }
+    .report-schema-details .schema-table th,
+    .report-schema-details .schema-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .report-schema-details .schema-table th { background: var(--bg); color: var(--muted); font-weight: 600; }
+    .report-schema-details .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.7rem; word-break: break-word; }
+    .report-schema-details .pacing-formula-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .type-filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .type-filters button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+    .type-filters button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .stat-type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .stat-type-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+    .stat-type-card .name {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .stat-type-card .nums { font-size: 0.85rem; color: var(--text); }
+
+    .master-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .master-toolbar #master-save-msg,
+    .master-toolbar #cpm-save-msg { flex: 1; min-width: 140px; }
+    .sheet-search-wrap {
+      flex: 1 1 240px;
+      min-width: 200px;
+      max-width: 400px;
+    }
+    .sheet-search-wrap input[type="search"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.875rem;
+      background: var(--card);
+      color: var(--text);
+    }
+    .sheet-search-wrap input[type="search"]:focus {
+      outline: 2px solid rgba(0, 196, 180, 0.35);
+      border-color: var(--accent);
+    }
+    .sheet-visible-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    td.num.input-warn {
+      background: #fff7ed;
+      box-shadow: inset 0 0 0 1px #fdba74;
+    }
+    td.num.input-warn .warn-tag {
+      display: block;
+      font-size: 0.65rem;
+      color: #c2410c;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    /* Excel-like MASTER grid */
+    .master-panel-card {
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .master-table-wrap {
+      overflow: auto;
+      max-height: min(78vh, 900px);
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px #e5e7eb;
+    }
+    .master-table-wrap.pacing-live-paused-only tbody tr.master-pacing-out {
+      display: none;
+    }
+    .master-sheet {
+      border-collapse: collapse;
+      table-layout: auto;
+      width: max(100%, 1400px);
+      font-size: 0.8rem;
+      font-family: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    }
+    .master-sheet thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      font-weight: 600;
+      padding: 6px 8px;
+      text-align: left;
+      white-space: nowrap;
+      box-shadow: 0 1px 0 #d1d5db;
+    }
+    .master-sheet thead th.master-col-campaign {
+      white-space: normal;
+      min-width: 300px;
+    }
+    .master-sheet thead th.master-gutter {
+      width: 44px;
+      min-width: 44px;
+      left: 0;
+      z-index: 4;
+      background: #e5e7eb;
+      text-align: center;
+      font-size: 0.68rem;
+      color: #6b7280;
+    }
+    .master-sheet tbody td.master-row-num {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      width: 44px;
+      min-width: 44px;
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      text-align: center;
+      font-size: 0.72rem;
+      color: #6b7280;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+    .master-sheet tbody tr:nth-child(even) td.master-row-num { background: #f3f4f6; }
+    .master-sheet tbody tr:nth-child(even) td.master-td { background: #fafafa; }
+    .master-sheet td.master-td {
+      border: 1px solid #d1d5db;
+      padding: 0;
+      vertical-align: middle;
+      background: #fff;
+    }
+    .master-sheet td.master-actions {
+      border: 1px solid #d1d5db;
+      padding: 2px 6px;
+      background: #f9fafb;
+      width: 84px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .master-sheet td.master-col-campaign {
+      min-width: 300px;
+      vertical-align: top;
+    }
+    .master-sheet input.master-cell {
+      display: block;
+      width: 100%;
+      min-width: 140px;
+      max-width: none;
+      border: none;
+      background: transparent;
+      padding: 7px 9px;
+      font: inherit;
+      color: #111827;
+      border-radius: 0;
+      box-sizing: border-box;
+    }
+    .master-sheet textarea.master-cell {
+      display: block;
+      width: 100%;
+      min-width: 280px;
+      min-height: 3.2em;
+      max-height: 20em;
+      resize: vertical;
+      border: none;
+      background: transparent;
+      padding: 7px 9px;
+      font: inherit;
+      color: #111827;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+    .master-sheet input.master-cell:hover { background: #f0fdf4; }
+    .master-sheet textarea.master-cell:hover { background: #f0fdf4; }
+    .master-sheet input.master-cell:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: #fff;
+      position: relative;
+      z-index: 1;
+    }
+    .master-sheet textarea.master-cell:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: #fff;
+      position: relative;
+      z-index: 1;
+    }
+    .master-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .master-sheet thead th.master-th-col {
+      padding: 0;
+      vertical-align: middle;
+    }
+    .master-th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 8px;
+      min-width: 0;
+    }
+    .master-th-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+    .master-sheet th.master-col-campaign .master-th-label {
+      overflow: visible;
+      text-overflow: unset;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .master-filter-btn {
+      flex-shrink: 0;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 0.65rem;
+      line-height: 1.35;
+      cursor: pointer;
+      color: #374151;
+    }
+    .master-filter-btn:hover { background: #e5e7eb; }
+    .master-filter-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .master-sheet tbody tr.master-filtered-out { display: none; }
+
+    #campaign-table thead th.report-filter-th,
+    #ap-campaign-table thead th.report-filter-th {
+      padding: 0;
+      vertical-align: middle;
+    }
+    .report-sort-th {
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+    .report-sort-th:hover { text-decoration: underline; }
+
+    .master-filter-popover {
+      position: fixed;
+      z-index: 5000;
+      background: #fff;
+      border: 1px solid #9ca3af;
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.14);
+      min-width: 232px;
+      max-width: 340px;
+      max-height: min(380px, 52vh);
+      display: flex;
+      flex-direction: column;
+      font-size: 0.78rem;
+      color: #111827;
+    }
+    .master-filter-pop-head {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      font-weight: 600;
+    }
+    .master-filter-pop-search {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .master-filter-pop-search input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font: inherit;
+    }
+    .master-filter-pop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .master-filter-pop-list { overflow-y: auto; padding: 6px 10px 10px; flex: 1; }
+    .master-filter-pop-list label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 4px 0;
+      cursor: pointer;
+      word-break: break-word;
+    }
+    .master-filter-pop-foot {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-top: 1px solid #e5e7eb;
+      background: #f9fafb;
+    }
+
+    .admin-subtab-nav {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid var(--border);
+    }
+    .admin-subtab-btn {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 8px 18px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: -2px;
+      transition: color 0.1s, border-color 0.1s;
+    }
+    .admin-subtab-btn:hover { color: var(--text); }
+    .admin-subtab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .admin-subpanel { display: none; }
+    .admin-subpanel.active { display: block; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>Campaign Pacing Dashboard</h1>
-      <p class="subtitle">Executive pacing, ROAS, and upload pipeline — local in-memory store</p>
-      <div class="upload-row">
-        <strong style="color:var(--text)">Upload:</strong>
-        <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json">
-        <button class="btn" onclick="uploadFile()">Upload &amp; process</button>
-        <button class="btn secondary" onclick="pullGmail()">Pull from Gmail</button>
-        <span id="upload-msg" class="muted"></span>
-      </div>
-    </header>
+<div class="layout">
 
-    <div class="tabs" role="tablist">
-      <button type="button" class="active" data-tab="summary" onclick="showTab('summary')">Summary</button>
-      <button type="button" data-tab="campaigns" onclick="showTab('campaigns')">Campaign Table</button>
-      <button type="button" data-tab="ap" onclick="showTab('ap')">AuctionPlus</button>
-      <button type="button" data-tab="uploads" onclick="showTab('uploads')">Upload Status</button>
+  <!-- ── Sidebar ──────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1><span class="logo-accent"></span>Pacing ROAS</h1>
+      <div class="sub">MediaJel · Local Dashboard</div>
+        </div>
+
+    <nav class="sidebar-nav">
+      <label>Navigation</label>
+      <button class="active" data-tab="summary" onclick="showTab('summary')">Executive Summary</button>
+      <button data-tab="campaigns" onclick="showTab('campaigns')">Full Report</button>
+      <button data-tab="ap" onclick="showTab('ap')">AuctionPlus</button>
+      <button data-tab="admin" onclick="showTab('admin')">Admin</button>
+    </nav>
+
+    <div id="sidebar-admin-controls" style="display:none;flex:1;overflow-y:auto">
+      <div class="sidebar-uploads">
+        <h3>Upload Reports</h3>
+        <div class="upload-item">
+          <label>Report File (any type)</label>
+          <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json">
+          <div style="margin-top:8px">
+            <button type="button" class="btn sm" onclick="uploadFile()">Upload</button>
+          </div>
+        </div>
+        <div class="upload-msg-row">
+          <span id="upload-msg"></span>
+        </div>
+      </div>
+      <div style="padding:0 20px 16px">
+        <button type="button" class="btn secondary sm btn-pull-compact" style="width:100%;justify-content:center" onclick="pullGmail()">Pull Gmail reports</button>
+        <p id="gmail-status-line" class="pull-status-line"></p>
+        <button type="button" class="btn secondary sm btn-pull-compact" style="width:100%;justify-content:center;margin-top:6px" onclick="pullDrive()" title="Force re-imports all Drive files even if unchanged">Pull Drive reports</button>
+        <p id="drive-status-line" class="pull-status-line narrow-top"></p>
+      </div>
     </div>
 
+    <div class="sidebar-footer">
+      <button type="button" class="btn secondary sm" onclick="refreshDashboard()" style="width:100%;justify-content:center">↺ Refresh</button>
+    </div>
+  </aside>
+
+  <!-- ── Main ────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Summary Panel -->
     <div id="panel-summary" class="panel active">
+      <div class="page-header">
+        <h2>Executive Summary</h2>
+        <div class="sub">Live &amp; Approved campaigns · Pacing thresholds: Green 95–102 %, Yellow 89–94.9 / 102.1–108 %, Critical below 89 % or above 108 %</div>
+        <hr class="section-divider">
+      </div>
       <div id="summary-content" class="loading">Loading summary…</div>
     </div>
+
+    <!-- Full Report Panel -->
     <div id="panel-campaigns" class="panel">
+      <div class="page-header">
+        <h2>Full Report</h2>
+        <div class="sub">All live &amp; approved campaigns — click column headers to sort</div>
+        <hr class="section-divider">
+      </div>
       <div id="campaigns-content" class="loading">Open this tab to load campaigns…</div>
     </div>
+
+    <!-- AuctionPlus Panel -->
     <div id="panel-ap" class="panel">
+      <div class="page-header">
+        <h2>AuctionPlus Campaigns</h2>
+        <div class="sub">Filtered to AuctionPlus campaign type only</div>
+        <hr class="section-divider">
+      </div>
       <div id="ap-content" class="loading">Open this tab to load AuctionPlus…</div>
     </div>
-    <div id="panel-uploads" class="panel">
-      <div id="uploads-content" class="loading">Open this tab to load upload log…</div>
+
+    <!-- Admin Panel -->
+    <div id="panel-admin" class="panel">
+
+      <nav class="admin-subtab-nav" style="margin-bottom:0;margin-top:4px">
+        <button type="button" class="admin-subtab-btn active" data-subtab="master" onclick="showAdminSubTab('master')">Master File</button>
+        <button type="button" class="admin-subtab-btn" data-subtab="cpm-budgets" onclick="showAdminSubTab('cpm-budgets')">CPM Campaign Budgets</button>
+        <button type="button" class="admin-subtab-btn" data-subtab="uploads" onclick="showAdminSubTab('uploads')">Upload Status</button>
+      </nav>
+
+      <!-- Master File sub-panel -->
+      <div id="admin-sub-master" class="admin-subpanel active" style="padding-top:24px">
+        <div class="page-header">
+          <h2>Master File</h2>
+          <div class="sub">Excel-style join table — rows and columns filled when you upload Pacing, Performance, DSP Lookup, and related reports. Edit cells and <strong>Save to server</strong>; the Full Report uses this data.</div>
+          <hr class="section-divider">
+        </div>
+        <div id="master-content"><div class="loading">Loading master file…</div></div>
+      </div>
+
+      <!-- CPM Campaign Budgets sub-panel -->
+      <div id="admin-sub-cpm-budgets" class="admin-subpanel" style="padding-top:24px">
+        <div class="page-header">
+          <h2>CPM Campaign Budgets</h2>
+          <div class="sub">Same spreadsheet layout as Master File. Impression budgets and flight dates from <strong>CPM_BUDGETS</strong> uploads; column <strong>Total Current Flight Budget</strong> drives the Full Report.</div>
+          <hr class="section-divider">
+        </div>
+        <div id="cpm-budgets-content"><div class="loading">Loading CPM Campaign Budgets…</div></div>
+      </div>
+
+      <!-- Upload Status sub-panel -->
+      <div id="admin-sub-uploads" class="admin-subpanel" style="padding-top:24px">
+        <div class="page-header">
+          <h2>Upload Status</h2>
+          <div class="sub">Reference tables, daily uploads, and full log. Use the sidebar controls to upload files or pull reports.</div>
+          <hr class="section-divider">
+        </div>
+
+        <pre id="gmail-result" class="pre-wrap" style="display:none" aria-live="polite"></pre>
+        <pre id="drive-result" class="pre-wrap" style="display:none;margin-top:8px;margin-bottom:16px" aria-live="polite"></pre>
+
+        <div id="uploads-content" class="loading">Loading upload log…</div>
+
+        <details class="report-schema-details" style="margin-top:24px;margin-bottom:16px">
+          <summary>Report files — column signatures</summary>
+          <p class="muted" style="font-size:0.72rem;margin:8px 0 0;line-height:1.45">
+            Headers are matched case-insensitively after trim. Your file must contain the listed signature columns (others can be present). CSV may start with a <span class="mono">Data range:</span> row — it is skipped.
+          </p>
+          <table class="schema-table">
+            <thead><tr><th>Report type</th><th>Detection signature (column names)</th><th>Also used in app</th></tr></thead>
+            <tbody>
+              <tr><td><strong>PACING</strong></td><td class="mono">Campaign <em>or</em> Campaign Name <em>or</em> Campaign Title · a Pace (all-time) column · <strong>Start Date</strong> (optional) · endDate <em>or</em> End Date <em>or</em> End Date (CLEAN)</td><td>Full Report grid, flight dates, Status, Expected/Actual Imps, Days Left, etc.</td></tr>
+              <tr><td><strong>PERFORMANCE</strong></td><td class="mono">date · order id · revenue</td><td>ROAS, spend in flight (ORDER ID, DATE, SPEND/REVENUE, …)</td></tr>
+              <tr><td><strong>AP_YTD</strong></td><td class="mono">data_date · insertion_order_id · two_sec_viewable_imps</td><td>NXN MTD / AP aggregates, DSP lookup refresh</td></tr>
+              <tr><td><strong>AP_DAILY</strong></td><td class="mono">insertion_order_name · advertiser_ecpm</td><td>AP naming / daily eCPM fields on campaigns</td></tr>
+              <tr><td><strong>NXN_YESTERDAY</strong></td><td class="mono">data_date · insertion_order_name</td><td>Plus either 6 data columns or 7 with Helper. Yesterday NXN imps/spend</td></tr>
+              <tr><td><strong>MASTER</strong></td><td class="mono">Required: Dashboard Campaign Names · DSP Insertion Order ID · Dashboard Campaign ID <em>or</em> Campaign Order ID · optional Campaign Start Date · Campaign End Date</td><td>Join table for all dashboard IDs</td></tr>
+              <tr><td><strong>AP_BUDGETS</strong></td><td class="mono">Helper · Total Current Flight Spend Budget</td><td>AuctionPlus spend budget (BP), flight dates</td></tr>
+              <tr><td><strong>CPM_BUDGETS</strong></td><td class="mono">Helper · Campaign · Total Budget · Current Flight Date Start Date</td><td>CPM impression budget / flight</td></tr>
+              <tr><td><strong>DSP_LOOKUP</strong></td><td class="mono">dsp campaign id <em>or</em> dsp name</td><td>DSP lookup table</td></tr>
+              <tr><td><strong>LEGACY_JSON</strong></td><td class="mono">(.json) single object — not header-detected</td><td>Optional campaign performance JSON upload</td></tr>
+            </tbody>
+          </table>
+        </details>
+
+        <details class="report-schema-details" style="margin-bottom:16px">
+          <summary>How pacing is computed</summary>
+          <div class="pacing-formula-box">
+            <p style="margin:0 0 10px"><strong>Pacing Status</strong> (Green / Yellow / Red) uses <strong>Current Flight NXN Pacing</strong> when all inputs are available; otherwise <strong>Pace (All-time)</strong> from the Pacing Report.</p>
+            <p style="margin:0 0 8px"><strong>AuctionPlus</strong> (when AP Budgets row exists for that NXN Helper):</p>
+            <p class="mono" style="margin:0 0 10px">
+              ((NXN yesterday spend × <em>Current Days Left</em>) + Performance spend in this flight) ÷ Total current flight <strong>spend</strong> budget
+            </p>
+            <p style="margin:0 0 8px"><strong>CPM</strong>: <strong>Current Flight NXN Pacing</strong> when all inputs are present — ((NXN Daily Impression × Current Days Left) + Current Actual Imps) ÷ Total Current Flight Imp Budget (from CPM Budgets). Otherwise falls back to Pacing Report <strong>Pace (All-time)</strong>.</p>
+            <p style="margin:0 0 8px"><strong>Color bands</strong>: <strong>Green (On Pace)</strong> 95–102%. <strong>Yellow (Needs attention)</strong> 89% up to below 95%, or above 102% up to 108%. <strong>Red (Critical)</strong> below 89% or above 108%.</p>
+            <p style="margin:0">Both <strong>Pacing Status</strong> and <strong>Current Flight NXN Pacing</strong> use these bands. When NXN pacing can be computed, it drives Pacing Status (CPM and AP).</p>
+          </div>
+        </details>
+
+        <details class="report-schema-details" style="margin-bottom:16px">
+          <summary>Gmail integration setup</summary>
+          <ol class="gmail-details" style="margin:10px 0 0 18px;font-size:0.8rem;line-height:1.6;color:var(--muted)">
+            <li>Enable <strong>Gmail API</strong> and <strong>Google Drive API</strong> in <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noopener" style="color:var(--accent)">Google Cloud Console</a>.</li>
+            <li>Create OAuth credentials (Desktop app) and save as <code>credentials.json</code> in the project root.</li>
+            <li>Run <code>npm run gmail-auth</code> in terminal, sign in, approve access (Gmail + Drive).</li>
+            <li>Confirm <code>token.json</code> was created, then restart <code>npm start</code>.</li>
+            <li>The automated Gmail pull picks up the <strong>DSP Campaign ID and Name Lookup</strong> report (subject/body must include that phrase, CSV/XLSX attachment). Override with env <code>GMAIL_QUERY_DSP_LOOKUP</code>.</li>
+            <li>For Drive automation: set <code>DRIVE_REPORT_FOLDER_ID</code> (Pacing and other reports) and optionally <code>DRIVE_CPM_BUDGETS_FOLDER_ID</code> for <strong>CPM Campaign Budgets</strong> if that file lives in a separate folder. Use the folder id from the Drive URL (after <code>/folders/</code>). Scheduled pull runs both.</li>
+          </ol>
+        </details>
+      </div>
+
     </div>
+
+  </main>
   </div>
 
   <script>
-    let sortState = { key: 'campaign', dir: 1 };
-    let campaignRows = [];
-    let tableMode = 'all';
+  let sortState = { key: 'campaign', dir: 1 };
+  let campaignRows = [];
+  let tableMode = 'all';
+  let reportSearch = '';
+  let reportTypeFilter = 'all';
+  let reportColumnFilters = {};
+  const COLS_STORAGE_KEY = 'pacingReportVisibleCols';
+  let adminSubTab = 'master';
+  let cpmEditState = { headers: [], columnFilters: {}, searchQuery: '' };
 
-    function showTab(name) {
-      document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      const el = document.getElementById('panel-' + name);
-      if (el) el.classList.add('active');
-      if (name === 'summary') loadSummary();
-      if (name === 'campaigns') loadCampaigns('');
-      if (name === 'ap') loadCampaigns('auctionplus');
-      if (name === 'uploads') loadUploadStatus();
+  /** @type {Array<{k:string,label:string,num?:boolean,helpTitle?:string}>} */
+  const CAMPAIGN_TABLE_HEADERS = [
+    { k: 'campaign',               label: 'Campaign Name' },
+    { k: 'nxnId',                  label: 'DSP Insertion Order ID',
+      helpTitle: 'Matched from MASTER CAMPAIGN ID JOIN LOOKUP (Dashboard Campaign Names ↔ DSP Insertion Order ID). Used for CPM/AP Budgets and NXN Yesterday lookups.' },
+    { k: 'campaignType',           label: 'Campaign Type' },
+    { k: 'status', label: 'Campaign Status',
+      helpTitle: 'From Pacing Report (Status / Campaign Status column).' },
+    { k: 'flightStart', label: 'Current Flight Date Start Date',
+      helpTitle: 'CPM: CPM Campaign Budgets (Current Flight Date Start Date) — latest flight row matched by Helper = DSP Insertion Order ID. AP: AP Budgets current-flight start.' },
+    { k: 'flightEnd', label: 'Current Flight Date End Date',
+      helpTitle: 'CPM: CPM Campaign Budgets (Current Flight Date End Date) — latest flight row matched by Helper = DSP Insertion Order ID. AP: AP Budgets current-flight end.' },
+    { k: 'currentTotalFlightDates',label: 'Current Total Flight Dates', num: true },
+    { k: 'currentDaysInFlight',    label: 'Current Days in Flight', num: true },
+    { k: 'currentDaysLeft',        label: 'Current Days Left', num: true },
+    { k: 'expectedImps', label: 'Total Real Impressions / Expected Imps', num: true,
+      helpTitle: 'Formula: =INDEX(\'Dashboard Campaigns Table Data\'!$H:$H, MATCH(1, (\'Dashboard Campaigns Table Data\'!$E:$E=$B7)*(\'Dashboard Campaigns Table Data\'!$A:$A=$D$5), 0))' },
+    { k: 'totalActualImps', label: 'Total Actual Imps', num: true,
+      helpTitle: 'Formula: =INDEX(\'Dashboard Campaigns Table Data\'!$I:$I, MATCH(1, (\'Dashboard Campaigns Table Data\'!$E:$E=$B7)*(\'Dashboard Campaigns Table Data\'!$A:$A=$D$5), 0)). App: sum of Performance Report IMPRESSIONS in flight, else Pacing Actual Imps.' },
+    { k: 'actualImps', label: 'Current Actual Imps', num: true,
+      helpTitle: 'Formula: =SUMIFS(\'Dashboard Reports Data\'!D:D, \'Dashboard Reports Data\'!B:B, B7, \'Dashboard Reports Data\'!A:A, ">="&H7, \'Dashboard Reports Data\'!A:A, "<="&I7)' },
+    { k: 'impsLeft', label: 'Total Imps Left', num: true,
+      helpTitle: 'Formula: =INDEX(\'Dashboard Campaigns Table Data\'!$J:$J, MATCH(1, (\'Dashboard Campaigns Table Data\'!$E:$E=$B7)*(\'Dashboard Campaigns Table Data\'!$A:$A=$D$5), 0))' },
+    { k: 'impsYesterday', label: 'Imps Yesterday', num: true,
+      helpTitle: 'Formula: =INDEX(\'Dashboard Campaigns Table Data\'!$K:$K, MATCH(1, (\'Dashboard Campaigns Table Data\'!$E:$E=$B7)*(\'Dashboard Campaigns Table Data\'!$A:$A=$D$5), 0))' },
+    { k: 'dailyAvgLeft', label: 'Total Daily Avg Left', num: true,
+      helpTitle: 'Formula: =INDEX(\'Dashboard Campaigns Table Data\'!$L:$L, MATCH(1, (\'Dashboard Campaigns Table Data\'!$E:$E=$B7)*(\'Dashboard Campaigns Table Data\'!$A:$A=$D$5), 0))' },
+    { k: 'nxnImpsYesterday', label: 'NXN Daily Impression', num: true,
+      helpTitle: 'NXN Report Data (Yesterday): column A Helper = VLOOKUP(E2, MASTER CAMPAIGN ID JOIN LOOKUP B:D, 3, FALSE). Order A–G: Helper, data_date, advertiser_id, advertiser_name, insertion_order_name, impressions, advertiser_invoice. App matches Helper (NXN ID) or insertion_order_name.' },
+    { k: 'nxnSpendYesterday', label: 'NXN Daily Spend', num: true,
+      helpTitle: 'Same NXN sheet; column G advertiser_invoice.' },
+    { k: 'paidImps',               label: 'Current Flight Paid Imps', num: true },
+    { k: 'avImps',                 label: 'Current Flight AV Imps', num: true },
+    { k: 'totalImpBudget',         label: 'Current Flight Total Imp Budget', num: true },
+    { k: 'nxnImpPacing', label: 'Current Flight NXN Pacing', num: true,
+      helpTitle: 'CPM: ((NXN Daily Impression × Current Days Left) + Current Actual Imps) ÷ Current Flight Total Imp Budget. Total Imp Budget = CPM Campaign Budgets row where Helper = DSP Insertion Order ID (column Total Current Flight Budget). Shows — with warning if any input is missing or zero. AuctionPlus uses spend-based formula.' },
+    { k: 'pacingLabel',            label: 'Pacing Status',
+      helpTitle: 'From Current Flight NXN Pacing when computable; else Pace (All-time). Red (Critical): below 89% or above 108%. Green (On Pace): 95–102%. Yellow (Needs attention): otherwise between 89% and 108%.' },
+  ];
+
+  function getVisibleColumnKeySet() {
+    const allKeys = new Set(CAMPAIGN_TABLE_HEADERS.map((h) => h.k));
+    try {
+      const raw = localStorage.getItem(COLS_STORAGE_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) {
+          const filtered = arr.filter((k) => allKeys.has(k));
+          if (allKeys.has('nxnId') && !filtered.includes('nxnId')) filtered.push('nxnId');
+          if (allKeys.has('status') && !filtered.includes('status')) filtered.push('status');
+          if (filtered.length) return new Set(filtered);
+        }
+      }
+    } catch (_) {}
+    return new Set(allKeys);
+  }
+
+  function saveVisibleColumnKeySet(set) {
+    try {
+      localStorage.setItem(COLS_STORAGE_KEY, JSON.stringify([...set]));
+    } catch (_) {}
+  }
+
+  /** Must match lib/pacingStatus.js PACING_BANDS */
+  const PACING_BANDS = { criticalBelow: 0.89, criticalAbove: 1.08, greenMin: 0.95, greenMax: 1.02 };
+
+  function pacingLabelFromRatioClient(ratio) {
+    if (ratio == null || Number.isNaN(ratio)) return 'Unknown';
+    if (ratio < PACING_BANDS.criticalBelow || ratio > PACING_BANDS.criticalAbove) return 'Red';
+    if (ratio >= PACING_BANDS.greenMin && ratio <= PACING_BANDS.greenMax) return 'Green';
+    return 'Yellow';
+  }
+
+  /** Matches server pacingLabelFromRatio */
+  function pacingStyleFromLabel(label) {
+    if (!label || label === 'Unknown') return '';
+    if (label === 'Green') return ' style="color:var(--green-fg);font-weight:600"';
+    if (label === 'Yellow') return ' style="color:var(--amber-fg);font-weight:600"';
+    if (label === 'Red') return ' style="color:var(--red-fg);font-weight:600"';
+    return '';
+  }
+
+  function getReportBaseFilteredRows() {
+    let rows = campaignRows;
+    const q = reportSearch.trim().toLowerCase();
+    if (q) {
+      rows = rows.filter((r) => {
+        const hay = q.toLowerCase();
+        return (
+          String(r.campaign || '').toLowerCase().includes(hay) ||
+          String(r.nxnId || '').toLowerCase().includes(hay)
+        );
+      });
     }
-
-    function pacingBadge(label) {
-      const l = (label || '').toLowerCase();
-      if (l === 'green') return '<span class="badge green">' + label + '</span>';
-      if (l === 'yellow') return '<span class="badge yellow">' + label + '</span>';
-      if (l === 'red') return '<span class="badge red">' + label + '</span>';
-      return '<span class="badge neutral">' + (label || '—') + '</span>';
+    if (reportTypeFilter !== 'all') {
+      rows = rows.filter(r => {
+        const t = String(r.campaignType || '').toLowerCase();
+        if (reportTypeFilter === 'cpm') return t.includes('cpm');
+        if (reportTypeFilter === 'auction') return t.includes('auction');
+        if (reportTypeFilter === 'other') return !t.includes('cpm') && !t.includes('auction');
+        return true;
+      });
     }
+    return rows;
+  }
 
-    function fmtNum(n) {
-      if (n == null || Number.isNaN(n)) return '—';
+  function campaignCellDisplayKey(row, colKey) {
+    if (colKey === 'campaign') {
+      const s = String(row.campaign || '').trim();
+      return s === '' ? '(Blanks)' : s;
+    }
+    if (colKey === 'nxnId') {
+      const s = row.nxnId != null ? String(row.nxnId).trim() : '';
+      return s === '' ? '—' : s;
+    }
+    if (colKey === 'campaignType') {
+      const s = String(row.campaignType || '').trim();
+      return s === '' ? '—' : s;
+    }
+    if (colKey === 'status') {
+      const s = String(row.status || '').trim();
+      return s === '' ? '—' : s;
+    }
+    if (colKey === 'flightStart' || colKey === 'flightEnd') {
+      const s = String(row[colKey] || '').trim();
+      return s === '' ? '—' : s;
+    }
+    if (colKey === 'pacingLabel') {
+      const s = String(row.pacingLabel || '').trim();
+      return s === '' ? '—' : s;
+    }
+    if (colKey === 'nxnImpPacing') {
+      if (row.nxnImpPacing != null && !Number.isNaN(row.nxnImpPacing)) {
+        return (row.nxnImpPacing * 100).toFixed(1) + '%';
+      }
+      return '—';
+    }
+    if (colKey === 'nxnSpendYesterday') return fmtCurrency(row.nxnSpendYesterday);
+    const h = CAMPAIGN_TABLE_HEADERS.find((x) => x.k === colKey);
+    if (h && h.num) return fmtNum(row[colKey]);
+    const v = row[colKey];
+    if (v == null || v === '') return '—';
+    return String(v);
+  }
+
+  function applyReportColumnFilters(rows) {
+    const keys = Object.keys(reportColumnFilters);
+    if (!keys.length) return rows;
+    return rows.filter((row) => {
+      for (const k of keys) {
+        const filt = reportColumnFilters[k];
+        if (filt == null) continue;
+        if (filt.size === 0) return false;
+        if (!filt.has(campaignCellDisplayKey(row, k))) return false;
+      }
+      return true;
+    });
+  }
+
+  function getFilteredCampaignRows() {
+    return applyReportColumnFilters(getReportBaseFilteredRows());
+  }
+
+  function reportUniqueColumnValues(colKey) {
+    const set = new Set();
+    getReportBaseFilteredRows().forEach((r) => set.add(campaignCellDisplayKey(r, colKey)));
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+  }
+
+  function reportHasActiveColumnFilters() {
+    return Object.keys(reportColumnFilters).some((k) => reportColumnFilters[k] != null);
+  }
+
+  function reportClearAllColumnFilters() {
+    reportColumnFilters = {};
+    sheetCloseFilterPopover();
+    refreshCampaignTable();
+  }
+
+  function reportOpenColumnFilter(ev, colKey) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    const hdr = CAMPAIGN_TABLE_HEADERS.find((x) => x.k === colKey);
+    const anchor = ev && ev.currentTarget ? ev.currentTarget : null;
+    if (!hdr || !anchor) return;
+
+    sheetCloseFilterPopover();
+    const uniq = reportUniqueColumnValues(colKey);
+    const existing = reportColumnFilters[colKey];
+    const isChecked = (v) => existing === null || existing === undefined || existing.has(v);
+
+    const pop = document.createElement('div');
+    pop.id = 'report-filter-popover';
+    pop.className = 'master-filter-popover';
+
+    const head = document.createElement('div');
+    head.className = 'master-filter-pop-head';
+    head.textContent = 'Filter: ' + hdr.label;
+    pop.appendChild(head);
+
+    const searchWrap = document.createElement('div');
+    searchWrap.className = 'master-filter-pop-search';
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Search values…';
+    search.setAttribute('autocomplete', 'off');
+    searchWrap.appendChild(search);
+    pop.appendChild(searchWrap);
+
+    const actions = document.createElement('div');
+    actions.className = 'master-filter-pop-actions';
+    const bAll = document.createElement('button');
+    bAll.type = 'button';
+    bAll.className = 'btn sm secondary';
+    bAll.textContent = 'Select all';
+    const bNone = document.createElement('button');
+    bNone.type = 'button';
+    bNone.className = 'btn sm secondary';
+    bNone.textContent = 'Clear selection';
+    const bClrCol = document.createElement('button');
+    bClrCol.type = 'button';
+    bClrCol.className = 'btn sm secondary';
+    bClrCol.textContent = 'Reset column';
+    actions.appendChild(bAll);
+    actions.appendChild(bNone);
+    actions.appendChild(bClrCol);
+    pop.appendChild(actions);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'master-filter-pop-list';
+    for (const v of uniq) {
+      const lab = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = v;
+      cb.checked = isChecked(v);
+      const span = document.createElement('span');
+      span.textContent = v;
+      lab.appendChild(cb);
+      lab.appendChild(span);
+      listEl.appendChild(lab);
+    }
+    pop.appendChild(listEl);
+
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      listEl.querySelectorAll('label').forEach((lab) => {
+        const t = lab.textContent.toLowerCase();
+        lab.style.display = !q || t.includes(q) ? '' : 'none';
+      });
+    });
+
+    bAll.addEventListener('click', () => {
+      listEl.querySelectorAll('label').forEach((lab) => {
+        if (lab.style.display === 'none') return;
+        const c = lab.querySelector('input[type="checkbox"]');
+        if (c) c.checked = true;
+      });
+    });
+    bNone.addEventListener('click', () => {
+      listEl.querySelectorAll('input[type="checkbox"]').forEach((c) => { c.checked = false; });
+    });
+    bClrCol.addEventListener('click', () => {
+      delete reportColumnFilters[colKey];
+      refreshCampaignTable();
+      sheetCloseFilterPopover();
+    });
+
+    const foot = document.createElement('div');
+    foot.className = 'master-filter-pop-foot';
+    const bCancel = document.createElement('button');
+    bCancel.type = 'button';
+    bCancel.className = 'btn sm secondary';
+    bCancel.textContent = 'Cancel';
+    const bOk = document.createElement('button');
+    bOk.type = 'button';
+    bOk.className = 'btn sm';
+    bOk.textContent = 'Apply';
+    foot.appendChild(bCancel);
+    foot.appendChild(bOk);
+    pop.appendChild(foot);
+
+    bCancel.addEventListener('click', () => sheetCloseFilterPopover());
+    bOk.addEventListener('click', () => {
+      const boxes = [...listEl.querySelectorAll('input[type="checkbox"]')];
+      const checked = boxes.filter((b) => b.checked).map((b) => b.value);
+      if (checked.length === uniq.length) {
+        delete reportColumnFilters[colKey];
+      } else {
+        reportColumnFilters[colKey] = new Set(checked);
+      }
+      refreshCampaignTable();
+      sheetCloseFilterPopover();
+    });
+
+    document.body.appendChild(pop);
+    const rect = anchor.getBoundingClientRect();
+    const w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8)) + 'px';
+    pop.style.top = Math.min(rect.bottom + 6, window.innerHeight - pop.offsetHeight - 8) + 'px';
+
+    sheetFilterOutsideClose = function (e) {
+      if (!pop.contains(e.target)) sheetCloseFilterPopover();
+    };
+    document.addEventListener('mousedown', sheetFilterOutsideClose, true);
+    search.focus();
+  }
+
+  function inputIssueAttr(issue) {
+    if (!issue) return '';
+    return ` title="${escapeAttr(issue)}"`;
+  }
+
+  function renderNumCell(value, issue, opts) {
+    const o = opts || {};
+    const cls = ['num', issue ? 'input-warn' : ''].filter(Boolean).join(' ');
+    const styleAttr = o.style ? ` style="${o.style}"` : '';
+    const tag = issue ? `<span class="warn-tag">${escapeHtml(issue)}</span>` : '';
+    const display = value != null && value !== '' && value !== '—' ? value : '—';
+    return `<td class="${cls}"${styleAttr}${inputIssueAttr(issue)}>${display}${tag}</td>`;
+  }
+
+  function renderCampaignCell(c, col) {
+    const k = col.k;
+    const issues = c.inputIssues || {};
+    const daysStyle = c.currentDaysLeft != null && c.currentDaysLeft < 7 ? ' style="color:var(--red);font-weight:600"' : '';
+    const nxnPacingVal = c.nxnImpPacing != null ? (c.nxnImpPacing * 100).toFixed(1) + '%' : '—';
+    const nxnStyleLabel = c.nxnPacingLabel || c.pacingLabel;
+    const nxnPacingStyle = pacingStyleFromLabel(nxnStyleLabel);
+    const pacingStyle = pacingStyleFromLabel(c.pacingLabel);
+    const statusTitle = c.remarks ? ` title="${escapeHtml(c.remarks)}"` : '';
+    if (k === 'campaign') return `<td class="campaign-cell sticky-col" title="${escapeHtml(c.campaign)}">${escapeHtml(c.campaign)}</td>`;
+    if (k === 'nxnId') {
+      const id = c.nxnId != null && String(c.nxnId).trim() !== '' ? String(c.nxnId) : '—';
+      const issue = id === '—' ? 'Missing (no match in MASTER for this campaign name)' : null;
+      return renderNumCell(id, issue, { style: 'font-family:ui-monospace,monospace;font-size:0.85rem' });
+    }
+    if (k === 'campaignType') return `<td><span class="badge neutral">${escapeHtml(c.campaignType || '—')}</span></td>`;
+    if (k === 'status') return `<td>${campaignStatusBadge(c.status)}</td>`;
+    if (k === 'flightStart') return `<td>${escapeHtml(c.flightStart || '—')}</td>`;
+    if (k === 'flightEnd') return `<td>${escapeHtml(c.flightEnd || '—')}</td>`;
+    if (k === 'currentTotalFlightDates') return `<td class="num">${fmtNum(c.currentTotalFlightDates)}</td>`;
+    if (k === 'currentDaysInFlight') return `<td class="num">${fmtNum(c.currentDaysInFlight)}</td>`;
+    if (k === 'currentDaysLeft') {
+      const style = c.currentDaysLeft != null && c.currentDaysLeft < 7 ? 'color:var(--red);font-weight:600' : '';
+      return renderNumCell(fmtNum(c.currentDaysLeft), issues.currentDaysLeft, { style });
+    }
+    if (k === 'expectedImps') return `<td class="num">${fmtNum(c.expectedImps)}</td>`;
+    if (k === 'totalActualImps') return `<td class="num">${fmtNum(c.totalActualImps)}</td>`;
+    if (k === 'actualImps') return renderNumCell(fmtNum(c.actualImps), issues.actualImps);
+    if (k === 'impsLeft') return `<td class="num">${fmtNum(c.impsLeft)}</td>`;
+    if (k === 'impsYesterday') return `<td class="num">${fmtNum(c.impsYesterday)}</td>`;
+    if (k === 'dailyAvgLeft') return `<td class="num">${fmtNum(c.dailyAvgLeft)}</td>`;
+    if (k === 'nxnImpsYesterday') return renderNumCell(fmtNum(c.nxnImpsYesterday), issues.nxnImpsYesterday);
+    if (k === 'nxnSpendYesterday') return `<td class="num">${fmtCurrency(c.nxnSpendYesterday)}</td>`;
+    if (k === 'paidImps') return `<td class="num">${fmtNum(c.paidImps)}</td>`;
+    if (k === 'avImps') return `<td class="num">${fmtNum(c.avImps)}</td>`;
+    if (k === 'totalImpBudget') return renderNumCell(fmtNum(c.totalImpBudget), issues.totalImpBudget);
+    if (k === 'nxnImpPacing') {
+      const issue = issues.nxnImpPacing;
+      const cls = ['num', issue ? 'input-warn' : ''].filter(Boolean).join(' ');
+      const tag = issue ? `<span class="warn-tag">${escapeHtml(issue)}</span>` : '';
+      return `<td class="${cls}"${nxnPacingStyle}${inputIssueAttr(issue)}>${nxnPacingVal}${tag}</td>`;
+    }
+    if (k === 'pacingLabel') {
+      return `<td${statusTitle}>${pacingBadge(c.pacingLabel)}</td>`;
+    }
+    return '<td>—</td>';
+  }
+
+  function apiBase() {
+    try {
+      const q = new URLSearchParams(window.location.search).get('api');
+      if (q) return q.replace(/\/$/, '');
+    } catch (_) {}
+    if (window.location.protocol === 'file:') return 'http://localhost:3000';
+    const port = window.location.port;
+    if (port && port !== '3000') return 'http://' + window.location.hostname + ':3000';
+    return '';
+  }
+  function apiUrl(p) { return apiBase() + p; }
+
+  async function fetchJson(path, opts) {
+    const res = await fetch(apiUrl(path), opts);
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ct.includes('application/json')) {
+      const text = await res.text();
+      const snippet = text.slice(0, 160).replace(/\s+/g, ' ').trim();
+      throw new Error('Expected JSON — open at http://localhost:3000 after running npm start. ' + (snippet ? 'Preview: ' + snippet : ''));
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      let msg = data.error || data.message || res.statusText || 'Request failed';
+      if (res.status === 404 && (data.path || '').includes('drive-')) {
+        msg +=
+          ' The dashboard is talking to an older server: stop Node on port 3000 and run npm start again (Drive routes load only on restart).';
+      }
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function escapeAttr(s) {
+    if (s == null) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;');
+  }
+
+  function renderPullStateBadge(lastPull) {
+    const lp = lastPull || {};
+    const at = lp.at;
+    if (!at) {
+      return '<span class="pull-indicator pull-indicator--pending">Not pulled</span>';
+    }
+    if (lp.ok === false) {
+      const err = lp.error ? String(lp.error).slice(0, 280) : '';
+      const title = err ? escapeAttr('Error: ' + err) : '';
+      return '<span class="pull-indicator pull-indicator--bad"' + (title ? ' title="' + title + '"' : '') + '>Last pull failed</span>';
+    }
+    const when = new Date(at).toLocaleString();
+    let title = 'Last pull: ' + when;
+    if (lp.trigger === 'cron') title += ' (scheduled)';
+    else if (lp.trigger === 'api') title += ' (manual)';
+    return '<span class="pull-indicator pull-indicator--ok" title="' + escapeAttr(title) + '">Pulled</span>';
+  }
+
+  function setPullStatusNodes(nodes, innerHtml) {
+    nodes.forEach(el => {
+      if (!el) return;
+      el.innerHTML = innerHtml;
+      el.style.color = '';
+    });
+  }
+
+  async function loadGmailStatus() {
+    const els = [document.getElementById('gmail-status-line'), document.getElementById('gmail-status-line-2')];
+    const driveEls = [document.getElementById('drive-status-line'), document.getElementById('drive-status-line-2')];
+    try {
+      const s = await fetchJson('/api/gmail-status');
+      if (!s.configured) {
+        const tip = escapeAttr('Add credentials.json and run npm run gmail-auth.');
+        setPullStatusNodes(els, '<span class="pull-indicator pull-indicator--warn" title="' + tip + '">Not connected</span>');
+      } else {
+        setPullStatusNodes(els, renderPullStateBadge(s.lastPull));
+      }
+    } catch (e) {
+      const msg = escapeAttr(e.message || 'Could not load Gmail status.');
+      setPullStatusNodes(els, '<span class="pull-indicator pull-indicator--bad" title="' + msg + '">Status error</span>');
+    }
+    try {
+      const d = await fetchJson('/api/drive-status');
+      if (!d.configured) {
+        const tip = escapeAttr('Complete OAuth (npm run gmail-auth) with Gmail + Drive scopes.');
+        setPullStatusNodes(driveEls, '<span class="pull-indicator pull-indicator--warn" title="' + tip + '">Not connected</span>');
+      } else if (!d.folderConfigured) {
+        const tip = escapeAttr('Set DRIVE_REPORT_FOLDER_ID and/or DRIVE_CPM_BUDGETS_FOLDER_ID from Drive URLs (/folders/…), then restart.');
+        setPullStatusNodes(driveEls, '<span class="pull-indicator pull-indicator--warn" title="' + tip + '">Folder not set</span>');
+      } else if (d.oauthScopes && d.oauthScopes.hasDriveReadonly === false) {
+        const tip = escapeAttr(d.reauthDriveHint || 'Run npm run gmail-auth again; token must include drive.readonly.');
+        setPullStatusNodes(
+          driveEls,
+          '<span class="pull-indicator pull-indicator--warn" title="' + tip + '">Re-authorize (Drive)</span>',
+        );
+      } else {
+        setPullStatusNodes(driveEls, renderPullStateBadge(d.lastPull));
+      }
+    } catch (e) {
+      const msg = escapeAttr(e.message || 'Drive status failed.');
+      setPullStatusNodes(driveEls, '<span class="pull-indicator pull-indicator--bad" title="' + msg + '">Status error</span>');
+    }
+  }
+
+  function refreshDashboard() {
+    loadGmailStatus();
+    loadSummary();
+    const active = document.querySelector('.panel.active');
+    if (!active) return;
+    if (active.id === 'panel-campaigns') loadCampaigns('');
+    if (active.id === 'panel-ap') loadCampaigns('auctionplus');
+    if (active.id === 'panel-admin') {
+      if (adminSubTab === 'master') loadMasterEditor();
+      if (adminSubTab === 'cpm-budgets') loadCpmBudgetsEditor();
+      if (adminSubTab === 'uploads') loadUploadStatus();
+    }
+  }
+
+  function showTab(name) {
+    document.querySelectorAll('.sidebar-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    const el = document.getElementById('panel-' + name);
+    if (el) el.classList.add('active');
+    const adminControls = document.getElementById('sidebar-admin-controls');
+    if (adminControls) adminControls.style.display = name === 'admin' ? 'block' : 'none';
+    if (name === 'summary') loadSummary();
+    if (name === 'campaigns') loadCampaigns('');
+    if (name === 'ap') loadCampaigns('auctionplus');
+    if (name === 'admin') showAdminSubTab(adminSubTab);
+  }
+
+  function showAdminSubTab(name) {
+    adminSubTab = name;
+    document.querySelectorAll('.admin-subtab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.subtab === name);
+    });
+    document.querySelectorAll('.admin-subpanel').forEach(p => {
+      p.classList.toggle('active', p.id === 'admin-sub-' + name);
+    });
+    if (name === 'master') loadMasterEditor();
+    if (name === 'cpm-budgets') loadCpmBudgetsEditor();
+    if (name === 'uploads') loadUploadStatus();
+  }
+
+  /** Shared Excel-style spreadsheet shell (Master File + CPM Campaign Budgets). */
+  function buildSpreadsheetHeadHtml(hdrs, options) {
+    const enableFilters = options && options.enableFilters;
+    const sheetKind = (options && options.sheetKind) || 'master';
+    const wideCol = (options && options.wideColumn) || 'Dashboard Campaign Names';
+    return `<th class="master-gutter" title="Row">#</th>${hdrs
+      .map((h, i) => {
+        const campCls = h === wideCol ? ' master-col-campaign' : '';
+        const filterBtn = enableFilters
+          ? `<button type="button" class="master-filter-btn" title="Filter column" data-sheet-kind="${sheetKind}" data-sheet-col="${i}" onclick="sheetOpenColumnFilter(event, '${sheetKind}', ${i})">▾</button>`
+          : '';
+        return `<th class="master-th-col${campCls}" title="${escapeHtml(h)}"><div class="master-th-inner"><span class="master-th-label">${escapeHtml(h)}</span>${filterBtn}</div></th>`;
+      })
+      .join('')}<th class="master-actions"> </th>`;
+  }
+
+  function buildSheetSearchHtml(sheetKind) {
+    const id = sheetKind + '-sheet-search';
+    return `<div class="sheet-search-wrap"><input type="search" id="${id}" placeholder="Search rows across all columns…" autocomplete="off" oninput="sheetOnSearchInput('${sheetKind}')" /></div>`;
+  }
+
+  function buildSpreadsheetPanelHtml(opts) {
+    const {
+      rowCount,
+      colCount,
+      lastUpdated,
+      toolbarHtml,
+      searchHtml,
+      tableHeadHtml,
+      tableBodyHtml,
+      wrapId,
+      tbodyId,
+      hintHtml,
+      visibleCountId,
+    } = opts;
+    const wrapAttr = wrapId ? ` id="${wrapId}"` : '';
+    const visibleEl = visibleCountId
+      ? `<span class="sheet-visible-count" id="${visibleCountId}"></span>`
+      : '';
+    return `
+      <div class="card master-panel-card">
+        <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:12px 16px;margin-bottom:10px">
+          <span class="card-title" style="margin-bottom:0">${rowCount} rows · ${colCount} columns</span>
+          <span class="muted" style="font-size:0.78rem">Last saved: ${escapeHtml(lastUpdated)}</span>
+          ${visibleEl}
+        </div>
+        <div class="master-toolbar">${searchHtml || ''}${toolbarHtml}</div>
+        <div class="master-table-wrap"${wrapAttr}>
+          <table class="master-sheet"><thead><tr>${tableHeadHtml}</tr></thead><tbody id="${tbodyId}">${tableBodyHtml}</tbody></table>
+        </div>
+        ${hintHtml || ''}
+      </div>`;
+  }
+
+  function pacingBadge(label) {
+    const l = (label || '').toLowerCase();
+    const map = { green: 'green', yellow: 'yellow', red: 'red' };
+    const cls = map[l] || 'neutral';
+    const text = l === 'green' ? 'On Pace' : l === 'yellow' ? 'Needs attention' : l === 'red' ? 'Critical' : (label || '—');
+    return `<span class="badge ${cls}">${text}</span>`;
+  }
+
+  function campaignStatusBadge(status) {
+    const s = String(status || '').trim();
+    if (!s) return '<span class="badge neutral">—</span>';
+    const u = s.toUpperCase().replace(/\s+/g, '_');
+    let cls = 'neutral';
+    if (u === 'LIVE' || u === 'APPROVED' || u === 'LIVE_APPROVED' || u.startsWith('LIVE_')) cls = 'green';
+    else if (u === 'PAUSED' || u === 'PAUSE' || u.includes('PAUSED')) cls = 'yellow';
+    return `<span class="badge ${cls}">${escapeHtml(s)}</span>`;
+  }
+
+  function fmtNum(n) {
+    if (n == null || Number.isNaN(n)) return '—';
       return Number(n).toLocaleString();
     }
 
-    function fmtPct(n) {
-      if (n == null || Number.isNaN(n)) return '—';
-      return (Number(n) * 100).toFixed(1) + '%';
+  function fmtPct(n) {
+    if (n == null || Number.isNaN(n)) return '—';
+    return (Number(n) * 100).toFixed(1) + '%';
+  }
+
+  function fmtCurrency(n) {
+    if (n == null || Number.isNaN(n)) return '—';
+    return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  let masterEditState = {
+    headers: [],
+    columnFilters: {},
+    searchQuery: '',
+    pacingFilterActive: false,
+    pacingFilterSuppressed: false,
+  };
+  let sheetFilterOutsideClose = null;
+
+  function getSheetState(kind) {
+    return kind === 'cpm' ? cpmEditState : masterEditState;
+  }
+
+  function sheetGetTbody(kind) {
+    return document.getElementById(kind === 'cpm' ? 'cpm-tbody' : 'master-tbody');
+  }
+
+  function sheetGetCellDisplayKey(tr, colIndex) {
+    const cells = tr.querySelectorAll('td.master-td > .master-cell');
+    const el = cells[colIndex];
+    const raw = el ? String(el.value).trim() : '';
+    return raw === '' ? '(Blanks)' : raw;
+  }
+
+  function sheetRowMatchesSearch(tr, kind) {
+    const q = (getSheetState(kind).searchQuery || '').trim().toLowerCase();
+    if (!q) return true;
+    const cells = tr.querySelectorAll('td.master-td > .master-cell');
+    for (const el of cells) {
+      if (String(el.value || '').toLowerCase().includes(q)) return true;
     }
+    return false;
+  }
 
-    async function loadSummary() {
-      const el = document.getElementById('summary-content');
-      el.innerHTML = 'Loading…';
-      try {
-        const res = await fetch('/api/summary');
-        const s = await res.json();
-        if (!res.ok) throw new Error(s.error || 'Failed');
+  function sheetUniqueColumnValues(kind, colIndex) {
+    const tbody = sheetGetTbody(kind);
+    if (!tbody) return [];
+    const set = new Set();
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      set.add(sheetGetCellDisplayKey(tr, colIndex));
+    });
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+  }
 
-        const t = s.totals.all;
-        const dist = s.pacingDistribution;
-        const barW = (x) => Math.max(0, Math.min(100, (x || 0) * 100));
+  function sheetIsRowVisibleForNumbering(tr, kind) {
+    if (tr.classList.contains('master-filtered-out')) return false;
+    if (kind === 'master') {
+      if (
+        masterEditState.pacingFilterActive &&
+        !masterEditState.pacingFilterSuppressed &&
+        tr.classList.contains('master-pacing-out')
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
 
-        el.innerHTML = `
-          <section class="card">
-            <h2>Totals (LIVE / APPROVED)</h2>
-            <div class="stat-grid">
-              <div class="stat"><div class="lbl">Campaigns</div><div class="val">${t.total}</div></div>
-              <div class="stat"><div class="lbl">On pace</div><div class="val" style="color:var(--green)">${t.onPace}</div></div>
-              <div class="stat"><div class="lbl">Behind / warn</div><div class="val" style="color:var(--amber)">${t.behind}</div></div>
-              <div class="stat"><div class="lbl">Critical</div><div class="val" style="color:var(--red)">${t.critical}</div></div>
+  function sheetUpdateVisibleCount(kind) {
+    const el = document.getElementById(kind + '-sheet-visible-count');
+    const tbody = sheetGetTbody(kind);
+    if (!el || !tbody) return;
+    const total = tbody.querySelectorAll('tr').length;
+    let visible = 0;
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      if (sheetIsRowVisibleForNumbering(tr, kind)) visible += 1;
+    });
+    el.textContent =
+      visible < total ? `Showing ${visible} of ${total} rows` : `${total} rows visible`;
+  }
+
+  function sheetRenumberVisibleRows(kind) {
+    const tbody = sheetGetTbody(kind);
+    if (!tbody) return;
+    let n = 0;
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      const cell = tr.querySelector('.master-row-num');
+      if (!cell) return;
+      if (!sheetIsRowVisibleForNumbering(tr, kind)) {
+        cell.textContent = '';
+        return;
+      }
+      n += 1;
+      cell.textContent = String(n);
+    });
+    sheetUpdateVisibleCount(kind);
+  }
+
+  function sheetApplyFilters(kind) {
+    const st = getSheetState(kind);
+    const tbody = sheetGetTbody(kind);
+    if (!tbody || !st.headers.length) return;
+    const hdrs = st.headers;
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      let show = sheetRowMatchesSearch(tr, kind);
+      if (show) {
+        for (let c = 0; c < hdrs.length; c++) {
+          const filt = st.columnFilters[hdrs[c]];
+          if (filt == null) continue;
+          if (filt.size === 0) {
+            show = false;
+            break;
+          }
+          const key = sheetGetCellDisplayKey(tr, c);
+          if (!filt.has(key)) {
+            show = false;
+            break;
+          }
+        }
+      }
+      tr.classList.toggle('master-filtered-out', !show);
+    });
+    sheetRenumberVisibleRows(kind);
+  }
+
+  function sheetUpdateFilterButtonStates(kind) {
+    const st = getSheetState(kind);
+    const hdrs = st.headers || [];
+    document.querySelectorAll(`.master-filter-btn[data-sheet-kind="${kind}"]`).forEach((btn) => {
+      const i = parseInt(btn.getAttribute('data-sheet-col'), 10);
+      const h = hdrs[i];
+      const on = !!(h && st.columnFilters[h] != null);
+      btn.classList.toggle('active', on);
+    });
+  }
+
+  function sheetCloseFilterPopover() {
+    document.querySelectorAll('.master-filter-popover').forEach((el) => el.remove());
+    if (sheetFilterOutsideClose) {
+      document.removeEventListener('mousedown', sheetFilterOutsideClose, true);
+      sheetFilterOutsideClose = null;
+    }
+  }
+
+  function sheetClearAllFilters(kind) {
+    const st = getSheetState(kind);
+    st.columnFilters = {};
+    st.searchQuery = '';
+    const searchEl = document.getElementById(kind + '-sheet-search');
+    if (searchEl) searchEl.value = '';
+    sheetCloseFilterPopover();
+    sheetApplyFilters(kind);
+    sheetUpdateFilterButtonStates(kind);
+  }
+
+  function sheetOnSearchInput(kind) {
+    const el = document.getElementById(kind + '-sheet-search');
+    getSheetState(kind).searchQuery = el ? el.value : '';
+    sheetApplyFilters(kind);
+  }
+
+  function sheetOpenColumnFilter(ev, kind, colIndex) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    const st = getSheetState(kind);
+    const hdrs = st.headers;
+    const hdr = hdrs[colIndex];
+    const anchor = ev && ev.currentTarget ? ev.currentTarget : null;
+    if (hdr == null || !anchor) return;
+
+    sheetCloseFilterPopover();
+    const uniq = sheetUniqueColumnValues(kind, colIndex);
+    const existing = st.columnFilters[hdr];
+    const isChecked = (v) => existing === null || existing === undefined || existing.has(v);
+
+    const pop = document.createElement('div');
+    pop.id = 'sheet-filter-popover-' + kind;
+    pop.className = 'master-filter-popover';
+
+    const head = document.createElement('div');
+    head.className = 'master-filter-pop-head';
+    head.textContent = 'Filter: ' + hdr;
+    pop.appendChild(head);
+
+    const searchWrap = document.createElement('div');
+    searchWrap.className = 'master-filter-pop-search';
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Search values…';
+    search.setAttribute('autocomplete', 'off');
+    searchWrap.appendChild(search);
+    pop.appendChild(searchWrap);
+
+    const actions = document.createElement('div');
+    actions.className = 'master-filter-pop-actions';
+    const bAll = document.createElement('button');
+    bAll.type = 'button';
+    bAll.className = 'btn sm secondary';
+    bAll.textContent = 'Select all';
+    const bNone = document.createElement('button');
+    bNone.type = 'button';
+    bNone.className = 'btn sm secondary';
+    bNone.textContent = 'Clear selection';
+    const bClrCol = document.createElement('button');
+    bClrCol.type = 'button';
+    bClrCol.className = 'btn sm secondary';
+    bClrCol.textContent = 'Reset column';
+    actions.appendChild(bAll);
+    actions.appendChild(bNone);
+    actions.appendChild(bClrCol);
+    pop.appendChild(actions);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'master-filter-pop-list';
+    for (const v of uniq) {
+      const lab = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = v;
+      cb.checked = isChecked(v);
+      const span = document.createElement('span');
+      span.textContent = v;
+      lab.appendChild(cb);
+      lab.appendChild(span);
+      listEl.appendChild(lab);
+    }
+    pop.appendChild(listEl);
+
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      listEl.querySelectorAll('label').forEach((lab) => {
+        const t = lab.textContent.toLowerCase();
+        lab.style.display = !q || t.includes(q) ? '' : 'none';
+      });
+    });
+
+    bAll.addEventListener('click', () => {
+      listEl.querySelectorAll('label').forEach((lab) => {
+        if (lab.style.display === 'none') return;
+        const c = lab.querySelector('input[type="checkbox"]');
+        if (c) c.checked = true;
+      });
+    });
+    bNone.addEventListener('click', () => {
+      listEl.querySelectorAll('input[type="checkbox"]').forEach((c) => { c.checked = false; });
+    });
+    bClrCol.addEventListener('click', () => {
+      delete st.columnFilters[hdr];
+      sheetApplyFilters(kind);
+      sheetUpdateFilterButtonStates(kind);
+      sheetCloseFilterPopover();
+    });
+
+    const foot = document.createElement('div');
+    foot.className = 'master-filter-pop-foot';
+    const bCancel = document.createElement('button');
+    bCancel.type = 'button';
+    bCancel.className = 'btn sm secondary';
+    bCancel.textContent = 'Cancel';
+    const bOk = document.createElement('button');
+    bOk.type = 'button';
+    bOk.className = 'btn sm';
+    bOk.textContent = 'Apply';
+    foot.appendChild(bCancel);
+    foot.appendChild(bOk);
+    pop.appendChild(foot);
+
+    bCancel.addEventListener('click', () => sheetCloseFilterPopover());
+    bOk.addEventListener('click', () => {
+      const boxes = [...listEl.querySelectorAll('input[type="checkbox"]')];
+      const checked = boxes.filter((b) => b.checked).map((b) => b.value);
+      if (checked.length === uniq.length) {
+        delete st.columnFilters[hdr];
+      } else {
+        st.columnFilters[hdr] = new Set(checked);
+      }
+      sheetApplyFilters(kind);
+      sheetUpdateFilterButtonStates(kind);
+      sheetCloseFilterPopover();
+    });
+
+    document.body.appendChild(pop);
+    const rect = anchor.getBoundingClientRect();
+    const w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8)) + 'px';
+    pop.style.top = Math.min(rect.bottom + 6, window.innerHeight - pop.offsetHeight - 8) + 'px';
+
+    sheetFilterOutsideClose = function (e) {
+      if (!pop.contains(e.target)) sheetCloseFilterPopover();
+    };
+    document.addEventListener('mousedown', sheetFilterOutsideClose, true);
+    search.focus();
+  }
+
+  function masterTogglePacingVisibility() {
+    masterEditState.pacingFilterSuppressed = !masterEditState.pacingFilterSuppressed;
+    const wrap = document.getElementById('master-table-outer-wrap');
+    const btn = document.getElementById('btn-master-pacing-toggle');
+    if (wrap && masterEditState.pacingFilterActive) {
+      wrap.classList.toggle('pacing-live-paused-only', !masterEditState.pacingFilterSuppressed);
+    }
+    if (btn) {
+      btn.textContent = masterEditState.pacingFilterSuppressed
+        ? 'Show only Live & Paused (Pacing)'
+        : 'Show ended / other statuses too';
+    }
+    sheetRenumberVisibleRows('master');
+  }
+
+  function masterSyncPacingFilterUiAfterLoad(containerEl) {
+    const wrap = containerEl.querySelector('#master-table-outer-wrap');
+    const btn = containerEl.querySelector('#btn-master-pacing-toggle');
+    if (btn) {
+      btn.style.display = masterEditState.pacingFilterActive ? 'inline-flex' : 'none';
+      btn.textContent = 'Show ended / other statuses too';
+    }
+    masterEditState.pacingFilterSuppressed = false;
+    if (wrap && masterEditState.pacingFilterActive) {
+      wrap.classList.add('pacing-live-paused-only');
+    }
+    sheetApplyFilters('master');
+    sheetUpdateFilterButtonStates('master');
+  }
+
+  function masterClearAllColumnFilters() {
+    sheetClearAllFilters('master');
+  }
+
+  const MASTER_DEFAULT_HEADERS = [
+    'Dashboard Campaign Names',
+    'DSP Insertion Order Names',
+    'Dashboard Campaign ID',
+    'DSP Insertion Order ID',
+    'Campaign Start Date',
+    'Campaign End Date',
+    'Campaign Type',
+    'Notes',
+  ];
+
+  function masterCollectRowsFromDom() {
+    const tbody = document.getElementById('master-tbody');
+    const hdrs = masterEditState.headers;
+    if (!tbody || !hdrs.length) return [];
+    const rows = [];
+    tbody.querySelectorAll('tr').forEach((tr) => {
+      const row = {};
+      const cells = tr.querySelectorAll('td.master-td > .master-cell');
+      hdrs.forEach((h, i) => {
+        const el = cells[i];
+        row[h] = el ? el.value : '';
+      });
+      rows.push(row);
+    });
+    return rows;
+  }
+
+  function masterRowsToCsvText(rows, hdrs) {
+    const esc = (v) => {
+      const s = v == null ? '' : String(v);
+      if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    };
+    const lines = [hdrs.map(esc).join(',')];
+    for (const r of rows) {
+      lines.push(hdrs.map((h) => esc(r[h])).join(','));
+    }
+    return lines.join('\r\n');
+  }
+
+  async function downloadMasterCsvServer() {
+    const msg = document.getElementById('master-save-msg');
+    try {
+      const res = await fetch(apiUrl('/api/master-export'));
+      if (!res.ok) throw new Error('Server could not export CSV.');
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'master-campaign-join.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      if (msg) {
+        msg.textContent = 'Downloaded CSV from last saved server data.';
+        msg.style.color = 'var(--green-fg)';
+      }
+    } catch (e) {
+      if (msg) {
+        msg.textContent = e.message || 'Download failed';
+        msg.style.color = 'var(--red)';
+      }
+    }
+  }
+
+  function exportMasterGridCsv() {
+    const hdrs = masterEditState.headers;
+    const rows = masterCollectRowsFromDom();
+    const csv = '\ufeff' + masterRowsToCsvText(rows, hdrs);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'master-file-from-table.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    const msg = document.getElementById('master-save-msg');
+    if (msg) {
+      msg.textContent = 'Exported CSV from the table (includes any unsaved edits).';
+      msg.style.color = 'var(--muted)';
+    }
+  }
+
+  function masterEmptyRow(hdrs) {
+    const o = {};
+    hdrs.forEach((h) => { o[h] = ''; });
+    return o;
+  }
+
+  function masterBuildRowHtml(row, hdrs, rowIndex, pacingMarkOut) {
+    const trAttr = pacingMarkOut ? ' class="master-pacing-out"' : '';
+    const cells = hdrs
+      .map((h) => {
+        const v = row && row[h] != null ? String(row[h]) : '';
+        const isCamp = h === 'Dashboard Campaign Names';
+        const tdCls = isCamp ? 'master-td master-col-campaign' : 'master-td';
+        if (isCamp) {
+          return `<td class="${tdCls}"><textarea class="master-cell" rows="4" spellcheck="false" autocomplete="off">${escapeHtml(v)}</textarea></td>`;
+        }
+        return `<td class="${tdCls}"><input type="text" class="master-cell" value="${escapeHtml(v)}" autocomplete="off" /></td>`;
+      })
+      .join('');
+    return `<tr${trAttr}>
+      <td class="master-row-num">${rowIndex}</td>
+      ${cells}
+      <td class="master-actions"><button type="button" class="btn sm secondary" onclick="removeMasterRow(this)">Remove</button></td>
+    </tr>`;
+  }
+
+  function renumberMasterRows() {
+    sheetApplyFilters('master');
+  }
+
+  function removeMasterRow(btn) {
+    const tr = btn && btn.closest('tr');
+    if (tr) tr.remove();
+    renumberMasterRows();
+  }
+
+  function cpmEmptyRow(hdrs) {
+    const o = {};
+    hdrs.forEach(h => { o[h] = ''; });
+    return o;
+  }
+
+  function cpmBuildRowHtml(row, hdrs, rowIndex) {
+    const wideCol = 'Campaign';
+    const cells = hdrs
+      .map((h) => {
+        const v = row && row[h] != null ? String(row[h]) : '';
+        const isWide = h === wideCol;
+        const tdCls = isWide ? 'master-td master-col-campaign' : 'master-td';
+        if (isWide) {
+          return `<td class="${tdCls}"><textarea class="master-cell" rows="3" spellcheck="false" autocomplete="off">${escapeHtml(v)}</textarea></td>`;
+        }
+        return `<td class="${tdCls}"><input type="text" class="master-cell" value="${escapeHtml(v)}" autocomplete="off" /></td>`;
+      })
+      .join('');
+    return `<tr>
+      <td class="master-row-num">${rowIndex}</td>
+      ${cells}
+      <td class="master-actions"><button type="button" class="btn sm secondary" onclick="removeCpmRow(this)">Remove</button></td>
+    </tr>`;
+  }
+
+  function removeCpmRow(btn) {
+    const tr = btn && btn.closest('tr');
+    if (tr) tr.remove();
+    cpmRenumberRows();
+  }
+
+  function cpmRenumberRows() {
+    sheetApplyFilters('cpm');
+  }
+
+  function cpmCollectRowsFromDom() {
+    const tbody = document.getElementById('cpm-tbody');
+    const hdrs = cpmEditState.headers;
+    if (!tbody || !hdrs.length) return [];
+    const rows = [];
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const row = {};
+      const cells = tr.querySelectorAll('td.master-td > .master-cell');
+      hdrs.forEach((h, i) => { row[h] = cells[i] ? cells[i].value : ''; });
+      rows.push(row);
+    });
+    return rows;
+  }
+
+  function addCpmBudgetsRow() {
+    const tbody = document.getElementById('cpm-tbody');
+    if (!tbody || !cpmEditState.headers.length) return;
+    const hdrs = cpmEditState.headers;
+    const n = tbody.querySelectorAll('tr').length + 1;
+    tbody.insertAdjacentHTML('beforeend', cpmBuildRowHtml(cpmEmptyRow(hdrs), hdrs, n));
+  }
+
+  async function saveCpmBudgetsTable() {
+    const msg = document.getElementById('cpm-save-msg');
+    if (!document.getElementById('cpm-tbody') || !cpmEditState.headers.length) return;
+    const rows = cpmCollectRowsFromDom();
+    if (msg) { msg.textContent = 'Saving…'; msg.style.color = 'var(--muted)'; }
+    try {
+      const res = await fetch(apiUrl('/api/cpm-budgets'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || 'Save failed');
+      cpmEditState.headers = data.headers || cpmEditState.headers;
+      if (msg) { msg.textContent = 'Saved ' + (data.rowCount ?? rows.length) + ' rows.'; msg.style.color = 'var(--green-fg)'; }
+    } catch (e) {
+      if (msg) { msg.textContent = e.message || 'Save failed'; msg.style.color = 'var(--red)'; }
+    }
+  }
+
+  function exportCpmBudgetsCsv() {
+    const hdrs = cpmEditState.headers;
+    const rows = cpmCollectRowsFromDom();
+    const esc = v => { const s = v == null ? '' : String(v); if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"'; return s; };
+    const lines = [hdrs.map(esc).join(','), ...rows.map(r => hdrs.map(h => esc(r[h])).join(','))];
+    const csv = '﻿' + lines.join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cpm-campaign-budgets.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function loadCpmBudgetsEditor() {
+    const el = document.getElementById('cpm-budgets-content');
+    if (!el) return;
+    el.innerHTML = '<div class="loading">Loading CPM Campaign Budgets…</div>';
+    try {
+      const data = await fetchJson('/api/cpm-budgets');
+      const hdrs = (data.headers && data.headers.length) ? data.headers : [];
+      cpmEditState.headers = hdrs;
+      cpmEditState.columnFilters = {};
+      cpmEditState.searchQuery = '';
+      let rows = Array.isArray(data.rows) ? data.rows.slice() : [];
+      if (rows.length === 0) rows.push(cpmEmptyRow(hdrs));
+      const last = data.lastUpdatedAt ? new Date(data.lastUpdatedAt).toLocaleString() : '—';
+      const nCols = hdrs.length;
+      const nRowsServer = data.rowCount != null ? data.rowCount : 0;
+      const head = buildSpreadsheetHeadHtml(hdrs, { enableFilters: true, sheetKind: 'cpm', wideColumn: 'Campaign' });
+      const body = rows.map((row, i) => cpmBuildRowHtml(row, hdrs, i + 1)).join('');
+      const toolbar = `
+            <button type="button" class="btn" onclick="saveCpmBudgetsTable()">Save to server</button>
+            <button type="button" class="btn secondary" onclick="addCpmBudgetsRow()">+ Insert row</button>
+            <button type="button" class="btn secondary" onclick="loadCpmBudgetsEditor()">↺ Reload</button>
+            <button type="button" class="btn secondary" onclick="sheetClearAllFilters('cpm')">Clear filters</button>
+            <button type="button" class="btn secondary" onclick="exportCpmBudgetsCsv()">↓ CSV (this view)</button>
+            <span id="cpm-save-msg" class="muted"></span>`;
+      const hint = `
+          <details style="margin-top:12px">
+            <summary style="cursor:pointer;font-size:0.75rem;color:var(--muted)">About this table</summary>
+            <p class="master-hint" style="margin-top:8px">
+              Same Excel-style grid as <strong>Master File</strong> — <strong>search bar</strong> and <strong>▾</strong> column filters included. <strong>Total Current Flight Budget</strong> feeds <em>Current Flight Total Imp Budget</em> on the Full Report.
+              <strong>Current Flight Date Start/End Date</strong> define the flight window for impression math.
+              Upload a <strong>CPM_BUDGETS</strong> file, use <strong>Pull Drive reports</strong> (with <code>DRIVE_CPM_BUDGETS_FOLDER_ID</code> or the file in the main reports folder), or edit here and <strong>Save to server</strong>.
+            </p>
+          </details>`;
+      el.innerHTML = buildSpreadsheetPanelHtml({
+        rowCount: nRowsServer,
+        colCount: nCols,
+        lastUpdated: last,
+        searchHtml: buildSheetSearchHtml('cpm'),
+        toolbarHtml: toolbar,
+        tableHeadHtml: head,
+        tableBodyHtml: body,
+        tbodyId: 'cpm-tbody',
+        visibleCountId: 'cpm-sheet-visible-count',
+        hintHtml: hint,
+      });
+      sheetApplyFilters('cpm');
+      sheetUpdateFilterButtonStates('cpm');
+    } catch (e) {
+      const msg = e.message || 'Could not load CPM budgets.';
+      el.innerHTML = `<div class="card master-panel-card"><p class="err">${escapeHtml(msg)}</p><button type="button" class="btn secondary" onclick="loadCpmBudgetsEditor()">Retry</button></div>`;
+    }
+  }
+
+  async function loadMasterEditor() {
+    const el = document.getElementById('master-content');
+    if (!el) return;
+    el.innerHTML = '<div class="loading">Loading master file…</div>';
+    try {
+      const data = await fetchJson('/api/master');
+      const hdrs = (data.headers && data.headers.length) ? data.headers : MASTER_DEFAULT_HEADERS.slice();
+      masterEditState.headers = hdrs;
+      masterEditState.columnFilters = {};
+      masterEditState.searchQuery = '';
+      masterEditState.pacingFilterActive = !!(data.pacingFilter && data.pacingFilter.active);
+      let rows = Array.isArray(data.rows) ? data.rows.slice() : [];
+      if (rows.length === 0) {
+        rows.push(masterEmptyRow(hdrs));
+      }
+      const vis =
+        Array.isArray(data.rowPacingVisible) && data.rowPacingVisible.length === rows.length
+          ? data.rowPacingVisible
+          : rows.map(() => true);
+      const last = data.lastUpdatedAt ? new Date(data.lastUpdatedAt).toLocaleString() : '—';
+      const nCols = hdrs.length;
+      const nRowsServer = data.rowCount != null ? data.rowCount : 0;
+      const head = buildSpreadsheetHeadHtml(hdrs, { enableFilters: true, sheetKind: 'master', wideColumn: 'Dashboard Campaign Names' });
+      const body = rows
+        .map((row, i) => masterBuildRowHtml(row, hdrs, i + 1, vis[i] === false))
+        .join('');
+      const toolbar = `
+            <button type="button" class="btn" onclick="saveMasterTable()">Save to server</button>
+            <button type="button" class="btn secondary" onclick="addMasterTableRow()">+ Insert row</button>
+            <button type="button" class="btn secondary" onclick="loadMasterEditor()">↺ Reload</button>
+            <button type="button" class="btn secondary" id="btn-master-pacing-toggle" onclick="masterTogglePacingVisibility()" style="display:none">Show ended / other statuses too</button>
+            <button type="button" class="btn secondary" onclick="masterClearAllColumnFilters()">Clear filters</button>
+            <button type="button" class="btn secondary" onclick="downloadMasterCsvServer()" title="Last data saved on server">↓ CSV (saved)</button>
+            <button type="button" class="btn secondary" onclick="exportMasterGridCsv()" title="What you see now, including unsaved cells">↓ CSV (this view)</button>
+            <span id="master-save-msg" class="muted"></span>`;
+      const hint = `
+          <details style="margin-top:12px">
+            <summary style="cursor:pointer;font-size:0.75rem;color:var(--muted)">About this table</summary>
+            <p class="master-hint" style="margin-top:8px">
+              Joined lookup used by the <strong>Full Report</strong>. When you upload <strong>Pacing</strong>, <strong>Performance</strong>, <strong>DSP Lookup</strong>, and related files, the server merges IDs and dates into these rows (empty cells only).
+              Use the <strong>search bar</strong> to filter across all columns, and <strong>▾</strong> on column headers for Excel-style value filters. With Pacing loaded, only Live/Paused rows show until you click <strong>Show ended / other statuses too</strong>.
+              <strong>Save to server</strong> deduplicates by <strong>Dashboard Campaign Names</strong>.
+            </p>
+          </details>`;
+      el.innerHTML = buildSpreadsheetPanelHtml({
+        rowCount: nRowsServer,
+        colCount: nCols,
+        lastUpdated: last,
+        searchHtml: buildSheetSearchHtml('master'),
+        toolbarHtml: toolbar,
+        tableHeadHtml: head,
+        tableBodyHtml: body,
+        wrapId: 'master-table-outer-wrap',
+        tbodyId: 'master-tbody',
+        visibleCountId: 'master-sheet-visible-count',
+        hintHtml: hint,
+      });
+      const card = el.querySelector('.master-panel-card');
+      if (card) masterSyncPacingFilterUiAfterLoad(card);
+    } catch (e) {
+      const msg = e.message || 'Could not load master file.';
+      el.innerHTML = `<div class="card master-panel-card"><p class="err">${escapeHtml(msg)}</p><p class="muted" style="margin-top:8px">Is the app running at <code>http://localhost:3000</code>? Use <strong>Retry</strong> or open the Master File tab again.</p><button type="button" class="btn secondary" onclick="loadMasterEditor()">Retry</button></div>`;
+    }
+  }
+
+  function addMasterTableRow() {
+    const tbody = document.getElementById('master-tbody');
+    if (!tbody || !masterEditState.headers.length) return;
+    const hdrs = masterEditState.headers;
+    const n = tbody.querySelectorAll('tr').length + 1;
+    tbody.insertAdjacentHTML('beforeend', masterBuildRowHtml(masterEmptyRow(hdrs), hdrs, n, false));
+    renumberMasterRows();
+  }
+
+  async function saveMasterTable() {
+    const msg = document.getElementById('master-save-msg');
+    if (!document.getElementById('master-tbody') || !masterEditState.headers.length) return;
+    const rows = masterCollectRowsFromDom();
+    const hdrs = masterEditState.headers;
+    if (msg) {
+      msg.textContent = 'Saving…';
+      msg.style.color = 'var(--muted)';
+    }
+    try {
+      const res = await fetch(apiUrl('/api/master'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rows }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || 'Save failed');
+      masterEditState.headers = data.headers || hdrs;
+      if (msg) {
+        msg.textContent = 'Saved ' + (data.rowCount ?? rows.length) + ' rows.';
+        msg.style.color = 'var(--green-fg)';
+      }
+    } catch (e) {
+      if (msg) {
+        msg.textContent = e.message || 'Save failed';
+        msg.style.color = 'var(--red)';
+      }
+    }
+  }
+
+  /** Same bands as lib/pacingStatus.js for KPI coloring */
+  function summaryPacingKpiClass(ratio) {
+    if (ratio == null || Number.isNaN(Number(ratio))) return '';
+    const label = pacingLabelFromRatioClient(Number(ratio));
+    if (label === 'Green') return 'green';
+    if (label === 'Yellow') return 'amber';
+    if (label === 'Red') return 'red';
+    return '';
+  }
+
+  async function loadSummary() {
+    const el = document.getElementById('summary-content');
+    el.innerHTML = '<div class="loading">Loading…</div>';
+    try {
+      const s = await fetchJson('/api/summary');
+      const t = s.totals.all;
+      const dist = s.pacingDistribution;
+      // dist now returns { green: count, yellow: count, red: count, greenPct, yellowPct, redPct }
+      const gPct = dist.greenPct || 0;
+      const yPct = dist.yellowPct || 0;
+      const rPct = dist.redPct || 0;
+      const endingToday = s.endingToday ?? 0;
+      const ending7 = s.endingInNext7Days ?? 0;
+      const ytd = s.ytdPortfolioPacing || {};
+      const ytdRatio = ytd.ratio;
+      const ytdPctStr = ytdRatio != null && !Number.isNaN(Number(ytdRatio))
+        ? (Number(ytdRatio) * 100).toFixed(1) + '%' : '—';
+      const ytdClass = summaryPacingKpiClass(ytdRatio);
+      let ytdSub = 'No pacing data yet';
+      if (ytd.method === 'weightedByBudget') ytdSub = 'Budget-weighted across live campaigns (current flight).';
+      else if (ytd.method === 'simpleMean') ytdSub = 'Simple average across live campaigns (no flight budgets).';
+
+      el.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Live</div>
+            <div class="kpi-value">${t.total}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ending Today</div>
+            <div class="kpi-value${endingToday > 0 ? ' red' : ''}">${endingToday}</div>
+            <div class="kpi-sub">Current flight end date is today</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ending in 7 days</div>
+            <div class="kpi-value">${ending7}</div>
+            <div class="kpi-sub">Current flight end date within the next 1–7 days</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">On Pace</div>
+            <div class="kpi-value green">${t.onPace}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Needs attention</div>
+            <div class="kpi-value amber">${t.behind}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Critical</div>
+            <div class="kpi-value red">${t.critical}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Portfolio pacing (YTD)</div>
+            <div class="kpi-value ${ytdClass}">${ytdPctStr}</div>
+            <div class="kpi-sub">${escapeHtml(ytdSub)}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Pacing Distribution</div>
+          <div class="pacing-bar">
+            <div class="seg-green" style="width:${gPct}%"></div>
+            <div class="seg-amber" style="width:${yPct}%"></div>
+            <div class="seg-red"   style="width:${rPct}%"></div>
+          </div>
+          <div class="bar-legend">
+            <span><i class="dot" style="background:var(--green)"></i> On Pace ${gPct.toFixed(1)}% (${dist.green})</span>
+            <span><i class="dot" style="background:var(--amber)"></i> Needs attention ${yPct.toFixed(1)}% (${dist.yellow})</span>
+            <span><i class="dot" style="background:var(--red)"></i> Critical ${rPct.toFixed(1)}% (${dist.red})</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">By Campaign Type</div>
+          <div class="stat-type-grid">
+            <div class="stat-type-card">
+              <div class="name">CPM</div>
+              <div class="nums">
+                <span>${s.totals.cpm.total} total</span> ·
+                <span style="color:var(--green)">${s.totals.cpm.onPace} on pace</span> ·
+                <span style="color:var(--amber)">${s.totals.cpm.behind} at risk</span> ·
+                <span style="color:var(--red)">${s.totals.cpm.critical} critical</span>
+              </div>
+              <div style="margin-top:6px;font-size:0.85rem;font-weight:600;color:var(--accent)">${s.totals.cpm.onPacePct}% on pace</div>
             </div>
-            <p class="muted" style="margin-top:12px">Pacing distribution (green / yellow / red)</p>
-            <div class="bar">
-              <span class="g" style="width:${barW(dist.green)}%">${(dist.green * 100).toFixed(0)}%</span>
-              <span class="y" style="width:${barW(dist.yellow)}%">${(dist.yellow * 100).toFixed(0)}%</span>
-              <span class="r" style="width:${barW(dist.red)}%">${(dist.red * 100).toFixed(0)}%</span>
+            <div class="stat-type-card">
+              <div class="name">AuctionPlus</div>
+              <div class="nums">
+                <span>${s.totals.auctionPlus.total} total</span> ·
+                <span style="color:var(--green)">${s.totals.auctionPlus.onPace} on pace</span> ·
+                <span style="color:var(--amber)">${s.totals.auctionPlus.behind} at risk</span> ·
+                <span style="color:var(--red)">${s.totals.auctionPlus.critical} critical</span>
+              </div>
+              <div style="margin-top:6px;font-size:0.85rem;font-weight:600;color:var(--accent)">${s.totals.auctionPlus.onPacePct}% on pace</div>
             </div>
-          </section>
-          <section class="card">
-            <h2>By campaign type</h2>
-            <div class="stat-grid">
-              <div class="stat"><div class="lbl">CPM — on pace %</div><div class="val">${s.totals.cpm.onPacePct}%</div></div>
-              <div class="stat"><div class="lbl">AuctionPlus — on pace %</div><div class="val">${s.totals.auctionPlus.onPacePct}%</div></div>
-            </div>
-          </section>
-          <section class="card">
-            <h2>By assignee</h2>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">By Assignee</div>
+          <div class="table-wrap">
             <table>
-              <thead><tr><th>Assignee</th><th class="num">Campaigns</th><th class="num">On pace %</th><th class="num">Critical</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Assignee</th>
+                  <th class="num">Campaigns</th>
+                  <th class="num">On Pace %</th>
+                  <th class="num">Critical</th>
+                </tr>
+              </thead>
               <tbody>
                 ${(s.byAssignee || []).map(a => `
                   <tr>
                     <td>${escapeHtml(a.assignee)}</td>
                     <td class="num">${a.campaigns}</td>
                     <td class="num">${a.onPacePct}%</td>
-                    <td class="num">${a.criticalCount}</td>
+                    <td class="num" style="${a.criticalCount > 0 ? 'color:var(--red);font-weight:600' : ''}">${a.criticalCount}</td>
                   </tr>
-                `).join('') || '<tr><td colspan="4" class="muted">No data — upload Pacing Report</td></tr>'}
+                `).join('') || '<tr><td colspan="4" class="muted" style="padding:16px">No data — upload Pacing Report</td></tr>'}
               </tbody>
             </table>
-          </section>
-        `;
-      } catch (e) {
-        el.innerHTML = '<p class="err">' + escapeHtml(e.message) + '</p>';
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      el.innerHTML = `<p class="err">${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  function sortRows(rows, key, dir) {
+    const pacingOrder = { Green: 0, Yellow: 1, Red: 2, Unknown: 3 };
+    return [...rows].sort((a, b) => {
+      if (key === 'pacingLabel') {
+        const ra = pacingOrder[a.pacingLabel] ?? 99;
+        const rb = pacingOrder[b.pacingLabel] ?? 99;
+        return (ra - rb) * dir;
       }
+      const va = a[key], vb = b[key];
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+      return String(va).localeCompare(String(vb)) * dir;
+    });
+  }
+
+  function renderReportToolbar() {
+    const vis = getVisibleColumnKeySet();
+    const colChecks = CAMPAIGN_TABLE_HEADERS.map(h => `
+      <label>
+        <input type="checkbox" data-col-key="${escapeHtml(h.k)}" ${vis.has(h.k) ? 'checked' : ''} ${h.k === 'campaign' ? 'disabled' : ''}>
+        ${escapeHtml(h.label)}
+      </label>
+    `).join('');
+    const typeFilterHtml = tableMode === 'ap'
+      ? `<span class="muted" style="font-size:0.8rem">AuctionPlus only (server)</span>`
+      : `
+      <div class="field">
+        <label for="report-type-filter">Campaign type</label>
+        <select id="report-type-filter">
+          <option value="all" ${reportTypeFilter === 'all' ? 'selected' : ''}>All types</option>
+          <option value="cpm" ${reportTypeFilter === 'cpm' ? 'selected' : ''}>CPM</option>
+          <option value="auction" ${reportTypeFilter === 'auction' ? 'selected' : ''}>AuctionPlus</option>
+          <option value="other" ${reportTypeFilter === 'other' ? 'selected' : ''}>Other</option>
+        </select>
+      </div>`;
+    return `
+      <div class="report-toolbar">
+        <div class="field">
+          <label for="report-search">Search campaigns</label>
+          <input type="search" id="report-search" placeholder="Search by name…" value="${escapeHtml(reportSearch)}">
+        </div>
+        ${typeFilterHtml}
+        <details class="columns-popover">
+          <summary>Columns</summary>
+          <div class="columns-panel" onclick="event.stopPropagation()">
+            ${colChecks}
+            <p class="muted" style="font-size:0.72rem;margin-top:8px">Campaign name is always shown. Choices are saved in this browser.</p>
+          </div>
+        </details>
+        <button type="button" class="btn sm secondary" id="report-clear-col-filters" ${reportHasActiveColumnFilters() ? '' : 'disabled'}>Clear column filters</button>
+        <span class="meta" id="report-filter-meta"></span>
+      </div>`;
+  }
+
+  function reportPanelIds(isAp) {
+    return {
+      meta: isAp ? 'ap-load-meta' : 'campaign-load-meta',
+      toolbar: isAp ? 'ap-report-toolbar-host' : 'campaign-report-toolbar-host',
+      table: isAp ? 'ap-report-table-host' : 'campaign-report-table-host',
+    };
+  }
+
+  function renderReportShellTableOnly(rows, isAp) {
+    const h = sortState;
+    const sorted = sortRows(rows, h.key, h.dir);
+    const vis = getVisibleColumnKeySet();
+    const headers = CAMPAIGN_TABLE_HEADERS.filter(x => vis.has(x.k));
+
+    const head = headers.map((x) => {
+      const sortMark = h.key === x.k ? (h.dir === 1 ? ' ↑' : ' ↓') : '';
+      const titleAttr = x.helpTitle ? ` title="${escapeHtml(x.helpTitle)}"` : '';
+      const sticky = x.k === 'campaign' ? ' sticky-col' : '';
+      const filterOn = reportColumnFilters[x.k] != null;
+      const filterBtn = `<button type="button" class="master-filter-btn${filterOn ? ' active' : ''}" title="Filter column" onclick="reportOpenColumnFilter(event, '${escapeAttr(x.k)}')">▾</button>`;
+      return `<th class="report-filter-th ${x.num ? 'num' : ''}${sticky}"${titleAttr}>
+        <div class="master-th-inner">
+          <span class="report-sort-th" data-sort="${escapeAttr(x.k)}">${escapeHtml(x.label)}${sortMark}</span>
+          ${filterBtn}
+        </div>
+      </th>`;
+    }).join('');
+
+    const body = sorted.map(c =>
+      `<tr>${headers.map(col => renderCampaignCell(c, col)).join('')}</tr>`,
+    ).join('');
+
+    const tableId = isAp ? 'ap-campaign-table' : 'campaign-table';
+    const hTopId = isAp ? 'ap-hscroll-top' : 'campaign-hscroll-top';
+    const hViewId = isAp ? 'ap-hscroll-viewport' : 'campaign-hscroll-viewport';
+
+    return `
+      <div class="report-shell">
+        <div class="hscroll-top-wrap">
+          <div class="hscroll-bar" id="${hTopId}"><div class="hscroll-inner"></div></div>
+        </div>
+        <div class="hscroll-viewport" id="${hViewId}">
+          <div class="card" style="padding:0">
+            <table id="${tableId}">
+              <thead><tr>${head}</tr></thead>
+              <tbody>${body}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function buildCampaignReportFullMarkup(rows, isAp) {
+    const ids = reportPanelIds(isAp);
+    const n = campaignRows.length;
+    const intro = `<p id="${ids.meta}" class="muted" style="margin-bottom:12px">${n} campaign${n !== 1 ? 's' : ''} — search & filters below</p>`;
+    const toolbar = `<div id="${ids.toolbar}">${renderReportToolbar()}</div>`;
+    const table = `<div id="${ids.table}">${renderReportShellTableOnly(rows, isAp)}</div>`;
+    return intro + toolbar + table;
+  }
+
+  function setupCampaignTableScroll(root) {
+    const scope = root && root.querySelector ? root : document;
+    const top = (root && root.querySelector ? root : document).querySelector('.hscroll-top-wrap .hscroll-bar');
+    const viewport = (root && root.querySelector ? root : document).querySelector('.hscroll-viewport');
+    const table = (root && root.querySelector ? root : document).querySelector('table');
+    if (!top || !viewport || !table) return;
+    const inner = top.querySelector('.hscroll-inner');
+    if (!inner) return;
+    const syncWidth = () => {
+      inner.style.width = `${Math.max(table.scrollWidth, table.offsetWidth)}px`;
+    };
+    syncWidth();
+    window.requestAnimationFrame(() => {
+      syncWidth();
+      window.requestAnimationFrame(syncWidth);
+    });
+    let syncing = false;
+    top.onscroll = () => {
+      if (syncing) return;
+      syncing = true;
+      viewport.scrollLeft = top.scrollLeft;
+      syncing = false;
+    };
+    viewport.onscroll = () => {
+      if (syncing) return;
+      syncing = true;
+      top.scrollLeft = viewport.scrollLeft;
+      syncing = false;
+    };
+  }
+
+  function bindReportToolbarEvents() {
+    const searchEl = document.getElementById('report-search');
+    if (searchEl) {
+      searchEl.oninput = () => {
+        reportSearch = searchEl.value;
+        refreshCampaignTable();
+      };
     }
-
-    function escapeHtml(s) {
-      const d = document.createElement('div');
-      d.textContent = s;
-      return d.innerHTML;
+    const typeEl = document.getElementById('report-type-filter');
+    if (typeEl) {
+      typeEl.onchange = () => {
+        reportTypeFilter = typeEl.value;
+        refreshCampaignTable();
+      };
     }
-
-    function stripPrefix(name) {
-      const s = String(name || '');
-      return s.replace(/^\s*\d+:\s*/, '').trim() || s;
-    }
-
-    function sortRows(rows, key, dir) {
-      return [...rows].sort((a, b) => {
-        const va = a[key];
-        const vb = b[key];
-        if (va == null) return 1;
-        if (vb == null) return -1;
-        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-        return String(va).localeCompare(String(vb)) * dir;
-      });
-    }
-
-    function renderCampaignTable(rows, extraCols) {
-      const h = sortState;
-      const sorted = sortRows(rows, h.key, h.dir);
-      const headers = [
-        { k: 'campaign', label: 'Campaign' },
-        { k: 'campaignType', label: 'Type' },
-        { k: 'status', label: 'Status' },
-        { k: 'flightStart', label: 'Flight start' },
-        { k: 'flightEnd', label: 'Flight end' },
-        { k: 'daysLeft', label: 'Days left', num: true },
-        { k: 'actualImps', label: 'Actual imps', num: true },
-        { k: 'expectedImps', label: 'Expected imps', num: true },
-        { k: 'pacingPct', label: 'Pacing %', num: true },
-        { k: 'pacingLabel', label: 'Pacing' },
-        { k: 'remarks', label: 'Remarks' },
-        { k: 'roas', label: 'ROAS', num: true },
-        { k: 'impsYesterday', label: 'Imps yest.', num: true },
-        { k: 'dailyAvgLeft', label: 'Daily avg left', num: true },
-        { k: 'discrepancyPct', label: 'NXN Δ%', num: true },
-        { k: 'assignee', label: 'Assignee' },
-      ];
-      if (extraCols) {
-        headers.push(
-          { k: 'apActions', label: 'Actions (YTD)', num: true },
-          { k: 'apEcpm', label: 'eCPM' },
-          { k: 'apEcpc', label: 'eCPC' },
-        );
-      }
-
-      const head = headers.map(x => `<th class="${x.num ? 'num' : ''}" data-sort="${x.k}">${x.label}</th>`).join('');
-      const body = sorted.map(c => `<tr>
-        <td title="${escapeHtml(c.campaign)}">${escapeHtml(stripPrefix(c.campaign))}</td>
-        <td>${escapeHtml(c.campaignType || '—')}</td>
-        <td>${escapeHtml(c.status)}</td>
-        <td>${escapeHtml(c.flightStart || '—')}</td>
-        <td>${escapeHtml(c.flightEnd || '—')}</td>
-        <td class="num" style="${c.daysLeft < 7 ? 'color:var(--red)' : ''}">${fmtNum(c.daysLeft)}</td>
-        <td class="num">${fmtNum(c.actualImps)}</td>
-        <td class="num">${fmtNum(c.expectedImps)}</td>
-        <td class="num">${fmtPct(c.pacingPct)}</td>
-        <td>${pacingBadge(c.pacingLabel)}</td>
-        <td>${escapeHtml(c.remarks || '—')}</td>
-        <td class="num">${c.roas != null ? Number(c.roas).toFixed(2) : '—'}</td>
-        <td class="num">${fmtNum(c.impsYesterday)}</td>
-        <td class="num">${fmtNum(c.dailyAvgLeft)}</td>
-        <td class="num">${c.discrepancyPct != null ? c.discrepancyPct.toFixed(1) + '%' : '—'}</td>
-        <td>${escapeHtml(c.assignee || '—')}</td>
-        ${extraCols ? `
-        <td class="num">${fmtNum(c.apActions)}</td>
-        <td>${c.apEcpm != null ? escapeHtml(String(c.apEcpm)) : '—'}</td>
-        <td>${c.apEcpc != null ? escapeHtml(String(c.apEcpc)) : '—'}</td>` : ''}
-      </tr>`).join('');
-
-      return `<table id="campaign-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
-    }
-
-    function attachSortHandlers() {
-      document.querySelectorAll('#campaign-table th[data-sort]').forEach(th => {
-        th.onclick = () => {
-          const k = th.getAttribute('data-sort');
-          if (sortState.key === k) sortState.dir *= -1;
-          else { sortState.key = k; sortState.dir = 1; }
-          const isAp = tableMode === 'ap';
-          const el = document.getElementById(isAp ? 'ap-content' : 'campaigns-content');
-          el.innerHTML = renderCampaignTable(campaignRows, isAp);
-          attachSortHandlers();
-        };
-      });
-    }
-
-    async function loadCampaigns(typeFilter) {
-      const isAp = typeFilter === 'auctionplus';
-      tableMode = isAp ? 'ap' : 'all';
-      const el = document.getElementById(isAp ? 'ap-content' : 'campaigns-content');
-      el.innerHTML = 'Loading…';
-      el.dataset.mode = isAp ? 'ap' : 'all';
-      try {
-        let url = '/api/campaigns';
-        if (isAp) url += '?type=auctionplus';
-        const res = await fetch(url);
-        const rows = await res.json();
-        if (!res.ok) throw new Error(rows.error || 'Failed');
-        campaignRows = rows;
-        sortState = { key: 'campaign', dir: 1 };
-        el.innerHTML = (rows.length ? renderCampaignTable(rows, isAp) : '<p class="muted">No campaigns. Upload Pacing Report and MASTER join.</p>');
-        if (rows.length) attachSortHandlers();
-      } catch (e) {
-        el.innerHTML = '<p class="err">' + escapeHtml(e.message) + '</p>';
-      }
-    }
-
-    async function loadUploadStatus() {
-      const el = document.getElementById('uploads-content');
-      el.innerHTML = 'Loading…';
-      try {
-        const res = await fetch('/api/upload-status');
-        const data = await res.json();
-        const log = data.uploadLog || [];
-        const bw = data.biweeklyUploadedAt || {};
-        const today = new Date().toISOString().slice(0, 10);
-
-        const dailyTypes = ['PACING', 'PERFORMANCE', 'AP_YTD', 'NXN_YESTERDAY', 'AP_DAILY'];
-        const lastByType = {};
-        log.forEach(entry => {
-          const t = entry.type;
-          if (!lastByType[t] || entry.uploadedAt > lastByType[t].uploadedAt) lastByType[t] = entry;
+    document.querySelectorAll('.columns-panel input[data-col-key]').forEach(cb => {
+      cb.onchange = () => {
+        const set = new Set();
+        document.querySelectorAll('.columns-panel input[data-col-key]').forEach(x => {
+          if (x.checked) set.add(x.getAttribute('data-col-key'));
         });
+        set.add('campaign');
+        saveVisibleColumnKeySet(set);
+        refreshCampaignTable();
+      };
+    });
+    const clearColBtn = document.getElementById('report-clear-col-filters');
+    if (clearColBtn) clearColBtn.onclick = () => reportClearAllColumnFilters();
+  }
 
-        const dailyRows = dailyTypes.map(t => {
-          const e = lastByType[t];
-          const ok = e && e.uploadedAt && e.uploadedAt.slice(0, 10) === today;
-          return `<li>${ok ? '✅' : '⚠️'} <code>${t}</code> — ${e ? new Date(e.uploadedAt).toLocaleString() + ' (' + e.rowCount + ' rows)' : 'never'}</li>`;
-        }).join('');
+  function updateReportMeta() {
+    const meta = document.getElementById('report-filter-meta');
+    if (!meta || !campaignRows.length) return;
+    const base = getReportBaseFilteredRows();
+    const f = getFilteredCampaignRows();
+    const colNote = reportHasActiveColumnFilters() ? ' · column filters on' : '';
+    if (f.length === campaignRows.length && base.length === campaignRows.length) {
+      meta.textContent = `${f.length} campaign${f.length !== 1 ? 's' : ''}${colNote}`;
+    } else if (f.length === base.length && base.length !== campaignRows.length) {
+      meta.textContent = `Showing ${f.length} of ${campaignRows.length}${colNote}`;
+    } else {
+      meta.textContent = `Showing ${f.length} of ${campaignRows.length} (${base.length} after search/type)${colNote}`;
+    }
+    const clearColBtn = document.getElementById('report-clear-col-filters');
+    if (clearColBtn) clearColBtn.disabled = !reportHasActiveColumnFilters();
+  }
 
-        const logRows = [...log].reverse().slice(0, 40).map(e => `
-          <tr><td>${escapeHtml(e.type)}</td><td>${escapeHtml(e.filename || '—')}</td><td>${e.uploadedAt ? new Date(e.uploadedAt).toLocaleString() : '—'}</td><td class="num">${e.rowCount ?? '—'}</td><td>${escapeHtml(e.status || '')}</td></tr>
-        `).join('');
+  function attachSortHandlers(root) {
+    const scope = root && typeof root.querySelector === 'function' ? root : document;
+    scope.querySelectorAll('.report-sort-th[data-sort]').forEach((el) => {
+      el.onclick = () => {
+        const k = el.getAttribute('data-sort');
+        if (sortState.key === k) sortState.dir *= -1;
+        else { sortState.key = k; sortState.dir = 1; }
+        refreshCampaignTable();
+      };
+    });
+  }
 
-        el.innerHTML = `
-          <section class="card">
-            <h2>Bi-weekly reference tables</h2>
-            <ul class="checklist">
-              <li>MASTER — ${bw.master ? new Date(bw.master).toLocaleString() : 'not uploaded'}</li>
-              <li>DSP LOOKUP — ${bw.dspLookup ? new Date(bw.dspLookup).toLocaleString() : 'not uploaded'}</li>
-              <li>Campaign Start/End — ${bw.campaignDates ? new Date(bw.campaignDates).toLocaleString() : 'not uploaded'}</li>
-            </ul>
-          </section>
-          <section class="card">
-            <h2>Daily uploads (today = ${today})</h2>
-            <ul class="checklist">${dailyRows}</ul>
-          </section>
-          <section class="card">
-            <h2>Upload log (latest 40)</h2>
+  function refreshCampaignTable() {
+    const isAp = tableMode === 'ap';
+    const el = document.getElementById(isAp ? 'ap-content' : 'campaigns-content');
+    if (!el || !campaignRows.length) return;
+    const ids = reportPanelIds(isAp);
+    const vis = getVisibleColumnKeySet();
+    if (!vis.has(sortState.key)) sortState = { key: 'campaign', dir: 1 };
+    const filtered = getFilteredCampaignRows();
+    const metaEl = document.getElementById(ids.meta);
+    const tableHost = document.getElementById(ids.table);
+
+    if (metaEl) {
+      const suffix = filtered.length !== campaignRows.length ? ` — showing ${filtered.length}` : '';
+      metaEl.textContent = `${campaignRows.length} loaded${suffix} — search & filters below`;
+    }
+
+    if (!filtered.length) {
+      if (tableHost) {
+        tableHost.innerHTML = '<p class="muted" style="padding:16px">No campaigns match search, type, or column filters.</p>';
+      } else {
+        el.innerHTML =
+          `<p id="${ids.meta}" class="muted" style="margin-bottom:12px">${campaignRows.length} loaded</p>` +
+          `<div id="${ids.toolbar}">${renderReportToolbar()}</div>` +
+          `<div id="${ids.table}"><p class="muted" style="padding:16px">No campaigns match search, type, or column filters.</p></div>`;
+      }
+      bindReportToolbarEvents();
+      updateReportMeta();
+      return;
+    }
+
+    if (tableHost) {
+      tableHost.innerHTML = renderReportShellTableOnly(filtered, isAp);
+    } else {
+      el.innerHTML = buildCampaignReportFullMarkup(filtered, isAp);
+    }
+    bindReportToolbarEvents();
+    const mount = document.getElementById(ids.table);
+    attachSortHandlers(mount);
+    setupCampaignTableScroll(mount);
+    updateReportMeta();
+  }
+
+  async function loadCampaigns(typeFilter) {
+    const isAp = typeFilter === 'auctionplus';
+    tableMode = isAp ? 'ap' : 'all';
+    const el = document.getElementById(isAp ? 'ap-content' : 'campaigns-content');
+    el.innerHTML = '<div class="loading">Loading campaigns…</div>';
+    try {
+      let path = '/api/campaigns';
+      if (isAp) path += '?type=auctionplus';
+      const rows = await fetchJson(path);
+      campaignRows = rows;
+      sortState = { key: 'campaign', dir: 1 };
+      reportSearch = '';
+      reportTypeFilter = 'all';
+      reportColumnFilters = {};
+      sheetCloseFilterPopover();
+      if (!rows.length) {
+        el.innerHTML = '<p class="muted" style="padding:20px">No campaigns. Upload Pacing Report and MASTER join table.</p>';
+      } else {
+        el.innerHTML = buildCampaignReportFullMarkup(getFilteredCampaignRows(), isAp);
+        bindReportToolbarEvents();
+        const ids = reportPanelIds(isAp);
+        const mount = document.getElementById(ids.table);
+        attachSortHandlers(mount);
+        setupCampaignTableScroll(mount);
+        updateReportMeta();
+      }
+    } catch (e) {
+      el.innerHTML = `<p class="err">${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  async function loadUploadStatus() {
+    const el = document.getElementById('uploads-content');
+    el.innerHTML = '<div class="loading">Loading…</div>';
+    try {
+      const data = await fetchJson('/api/upload-status');
+      let gmailQueriesHtml = '';
+      try {
+        const gs = await fetchJson('/api/gmail-status');
+        const qs = gs.queries && typeof gs.queries === 'object' ? gs.queries : {};
+        const qEntries = Object.keys(qs);
+        gmailQueriesHtml =
+          '<div class="card" style="margin-top:16px">' +
+          '<div class="card-title">Gmail pull — searches run each time (<code>' +
+          qEntries.length +
+          '</code>)</div>' +
+          '<p class="muted" style="font-size:0.78rem;margin:0 0 10px;line-height:1.45">Each line is one Gmail query; the newest matching CSV/XLSX attachment is imported. Includes DSP lookup when configured.</p>' +
+          '<ul class="checklist">' +
+          qEntries
+            .map((k) => {
+              const q = String(qs[k] || '').replace(/</g, '&lt;');
+              return (
+                '<li><code>' +
+                escapeHtml(k) +
+                '</code> <span class="mono muted" style="font-size:0.68rem;word-break:break-word">' +
+                escapeHtml(q) +
+                '</span></li>'
+              );
+            })
+            .join('') +
+          '</ul></div>';
+      } catch (_) {
+        gmailQueriesHtml = '';
+      }
+      const log = data.uploadLog || [];
+      const bw = data.biweeklyUploadedAt || {};
+      const today = new Date().toISOString().slice(0, 10);
+      const dailyTypes = [
+        'PACING',
+        'PERFORMANCE',
+        'AP_YTD',
+        'NXN_YESTERDAY',
+        'AP_DAILY',
+        'DSP_LOOKUP',
+      ];
+      const lastByType = {};
+      log.forEach(e => {
+        const t = e.type;
+        if (!lastByType[t] || e.uploadedAt > lastByType[t].uploadedAt) lastByType[t] = e;
+      });
+      const dailyRows = dailyTypes.map(t => {
+        const e = lastByType[t];
+        const ok = e && e.uploadedAt && e.uploadedAt.slice(0, 10) === today;
+        return `<li>
+          <span style="font-size:1rem">${ok ? '✅' : '⚠️'}</span>
+          <code>${t}</code>
+          <span class="muted">${e ? new Date(e.uploadedAt).toLocaleString() + ' · ' + e.rowCount + ' rows' : 'never uploaded'}</span>
+        </li>`;
+      }).join('');
+      const logRows = [...log].reverse().slice(0, 40).map(e => `
+        <tr>
+          <td><span class="badge neutral">${escapeHtml(e.type)}</span></td>
+          <td>${escapeHtml(e.filename || '—')}</td>
+          <td>${e.uploadedAt ? new Date(e.uploadedAt).toLocaleString() : '—'}</td>
+          <td class="num">${e.rowCount ?? '—'}</td>
+          <td><span class="badge ${e.status === 'ok' ? 'green' : 'neutral'}">${escapeHtml(e.status || '')}</span></td>
+        </tr>
+      `).join('');
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-title">Bi-weekly Reference Tables</div>
+          <ul class="checklist">
+            <li><span>${bw.master ? '✅' : '⚠️'}</span> <strong>MASTER</strong> <span class="muted">${bw.master ? new Date(bw.master).toLocaleString() : 'not uploaded'}</span></li>
+            <li><span>${bw.dspLookup ? '✅' : '⚠️'}</span> <strong>DSP Lookup</strong> <span class="muted">${bw.dspLookup ? new Date(bw.dspLookup).toLocaleString() + ' (auto-built)' : 'upload MASTER or AP YTD'}</span></li>
+            <li><span>${bw.cpmBudgets ? '✅' : '⚠️'}</span> <strong>CPM Campaign Budgets</strong> <span class="muted">${bw.cpmBudgets ? new Date(bw.cpmBudgets).toLocaleString() : 'not uploaded (Drive pull or CPM_BUDGETS file)'}</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Daily Uploads — Today (${today})</div>
+          <ul class="checklist">${dailyRows}</ul>
+        </div>
+        ${gmailQueriesHtml}
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="card-title" style="padding:16px 20px 0">Upload Log (latest 40)</div>
+          <div class="table-wrap">
             <table>
               <thead><tr><th>Type</th><th>File</th><th>Time</th><th class="num">Rows</th><th>Status</th></tr></thead>
-              <tbody>${logRows || '<tr><td colspan="5" class="muted">No uploads yet</td></tr>'}</tbody>
+              <tbody>${logRows || '<tr><td colspan="5" class="muted" style="padding:16px">No uploads yet</td></tr>'}</tbody>
             </table>
-          </section>
-        `;
-      } catch (e) {
-        el.innerHTML = '<p class="err">' + escapeHtml(e.message) + '</p>';
-      }
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      el.innerHTML = `<p class="err">${escapeHtml(e.message)}</p>`;
     }
+  }
 
-    function setUploadMsg(text, isErr) {
-      const el = document.getElementById('upload-msg');
-      el.textContent = text || '';
-      el.style.color = isErr ? 'var(--red)' : 'var(--muted)';
-    }
+  function setUploadMsg(text, isErr) {
+    const el = document.getElementById('upload-msg');
+    el.textContent = text || '';
+    el.style.color = isErr ? 'var(--red)' : 'var(--muted)';
+  }
 
-    async function uploadFile() {
-      const input = document.getElementById('file-input');
-      if (!input.files || !input.files[0]) {
-        setUploadMsg('Choose a file first.', true);
-        return;
+  async function _doUpload(file) {
+    const fd = new FormData();
+    fd.append('file', file);
+    setUploadMsg('Uploading…', false);
+    try {
+      const body = await fetchJson('/api/upload', { method: 'POST', body: fd });
+      if (!body.ok) { setUploadMsg(body.error || 'Upload failed', true); return; }
+      setUploadMsg(body.message || 'OK', false);
+      loadGmailStatus();
+      loadSummary();
+      if (document.getElementById('panel-campaigns').classList.contains('active')) loadCampaigns('');
+      if (document.getElementById('panel-ap').classList.contains('active')) loadCampaigns('auctionplus');
+      if (document.getElementById('panel-admin') && document.getElementById('panel-admin').classList.contains('active')) {
+        if (adminSubTab === 'uploads') loadUploadStatus();
+        if (adminSubTab === 'master') loadMasterEditor();
+        if (adminSubTab === 'cpm-budgets') loadCpmBudgetsEditor();
       }
-      const fd = new FormData();
-      fd.append('file', input.files[0]);
-      setUploadMsg('Uploading…', false);
-      try {
-        const res = await fetch('/api/upload', { method: 'POST', body: fd });
-        const body = await res.json();
-        if (!res.ok || !body.ok) {
-          setUploadMsg(body.error || 'Upload failed', true);
-          return;
+    } catch (e) {
+      setUploadMsg(e.message || 'Network error', true);
+    }
+  }
+
+  async function uploadFile() {
+    const input = document.getElementById('file-input');
+    if (!input.files || !input.files[0]) { setUploadMsg('Choose a file first.', true); return; }
+    await _doUpload(input.files[0]);
+  }
+  async function uploadFile2() {
+    const input = document.getElementById('file-input-2');
+    if (!input.files || !input.files[0]) { setUploadMsg('Choose a file first.', true); return; }
+    await _doUpload(input.files[0]);
+  }
+
+  async function pullGmail() {
+    const pre = document.getElementById('gmail-result');
+    if (pre) { pre.style.display = 'none'; pre.textContent = ''; }
+    setUploadMsg('Pulling from Gmail…', false);
+    try {
+      const body = await fetchJson('/api/gmail-pull', { method: 'POST' });
+      const lines = (body.results || []).map(r =>
+        r.ok
+          ? r.type + ': ' + (r.reportType || '') + ' — ' + (r.rowCount ?? 0) + ' rows — ' + (r.filename || '')
+          : r.type + ': ' + (r.error || 'failed')
+      ).join('\n');
+      const summary =
+        body.ok
+          ? (body.message || body.error || 'Done.')
+          : (body.error || body.message || 'Gmail pull failed.');
+      setUploadMsg(summary, !body.ok);
+      if (pre) {
+        const parts = [];
+        if (!body.ok && body.error) parts.push(body.error);
+        if (lines) parts.push(lines);
+        if (parts.length) {
+          pre.style.display = 'block';
+          pre.textContent = parts.join('\n\n');
         }
-        setUploadMsg(body.message || 'OK', false);
-        loadSummary();
-        if (document.getElementById('panel-campaigns').classList.contains('active')) loadCampaigns('');
-        if (document.getElementById('panel-ap').classList.contains('active')) loadCampaigns('auctionplus');
-        if (document.getElementById('panel-uploads').classList.contains('active')) loadUploadStatus();
-      } catch {
-        setUploadMsg('Network error', true);
       }
-    }
-
-    async function pullGmail() {
-      setUploadMsg('Gmail pull…', false);
-      try {
-        const res = await fetch('/api/gmail-pull', { method: 'POST' });
-        const body = await res.json();
-        setUploadMsg(body.error || body.message || (body.ok ? 'OK' : 'Failed'), !body.ok);
-      } catch {
-        setUploadMsg('Gmail pull failed', true);
+      loadGmailStatus();
+      loadSummary();
+      if (document.getElementById('panel-campaigns').classList.contains('active')) loadCampaigns('');
+      if (document.getElementById('panel-ap').classList.contains('active')) loadCampaigns('auctionplus');
+      if (document.getElementById('panel-admin') && document.getElementById('panel-admin').classList.contains('active')) {
+        if (adminSubTab === 'uploads') loadUploadStatus();
+        if (adminSubTab === 'master') loadMasterEditor();
+        if (adminSubTab === 'cpm-budgets') loadCpmBudgetsEditor();
       }
+    } catch (e) {
+      setUploadMsg(e.message || 'Gmail pull failed', true);
     }
+  }
 
-    loadSummary();
+  async function pullDrive() {
+    const pre = document.getElementById('drive-result');
+    if (pre) { pre.style.display = 'none'; pre.textContent = ''; }
+    setUploadMsg('Pulling reports from Drive (Pacing, Performance, MASTER, CPM Budgets, AP Budgets)…', false);
+    try {
+      const body = await fetchJson('/api/drive-pull', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ force: true }),
+      });
+      const EXPECTED = [
+        { type: 'PACING',      label: 'Pacing Report' },
+        { type: 'PERFORMANCE', label: 'Performance Report' },
+        { type: 'MASTER',      label: 'MASTER CAMPAIGN ID JOIN LOOKUP' },
+        { type: 'CPM_BUDGETS', label: 'CPM Campaign Budgets inc AV' },
+        { type: 'AP_BUDGETS',  label: 'AuctionPlus Campaign Budgets inc AV' },
+      ];
+      const imported = (body.results || []).filter(r => r.ok && !r.skipped);
+      const skipped  = (body.results || []).filter(r => r.skipped);
+      const failed   = (body.results || []).filter(r => !r.ok && !r.skipped);
+      const importedTypes = new Set(imported.map(r => r.reportType));
+      const expectedLines = EXPECTED.map(e =>
+        (importedTypes.has(e.type) ? '✓' : '✗ MISSING') + ' ' + e.label
+      );
+      const lines = [
+        '── Expected reports ──',
+        ...expectedLines,
+        '',
+        '── All files ──',
+        ...imported.map(r => '✓ ' + (r.name || r.fileId) + ' [' + (r.reportType || '?') + '] — ' + (r.rowCount ?? 0) + ' rows'),
+        ...skipped.map(r  => '– ' + (r.name || r.fileId) + ': skipped — ' + (r.reason || '')),
+        ...failed.map(r   => '✗ ' + (r.name || r.fileId) + ': ' + (r.error || 'failed')),
+      ].join('\n');
+      const summary =
+        body.ok
+          ? (body.message || body.error || 'Done.')
+          : (body.error || body.message || 'Drive pull failed.');
+      setUploadMsg(summary, !body.ok);
+      if (pre) {
+        const parts = [];
+        if (!body.ok && body.error) parts.push(body.error);
+        if (lines) parts.push(lines);
+        if (parts.length) {
+          pre.style.display = 'block';
+          pre.textContent = parts.join('\n\n');
+        }
+      }
+      loadGmailStatus();
+      loadSummary();
+      if (document.getElementById('panel-campaigns').classList.contains('active')) loadCampaigns('');
+      if (document.getElementById('panel-ap').classList.contains('active')) loadCampaigns('auctionplus');
+      if (document.getElementById('panel-admin') && document.getElementById('panel-admin').classList.contains('active')) {
+        if (adminSubTab === 'uploads') loadUploadStatus();
+        if (adminSubTab === 'master') loadMasterEditor();
+        if (adminSubTab === 'cpm-budgets') loadCpmBudgetsEditor();
+      }
+    } catch (e) {
+      setUploadMsg(e.message || 'Drive pull failed', true);
+    }
+  }
+
+  loadGmailStatus();
+  loadSummary();
   </script>
 </body>
 </html>

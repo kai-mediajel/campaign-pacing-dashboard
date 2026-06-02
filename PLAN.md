@@ -122,15 +122,20 @@ two_sec_viewable_imps
 ### 2c. Yesterday Spend Monitoring Copy
 **Gmail automated · OVERWRITE · ~106 rows per upload**
 
-Raw headers (row 1 is metadata):
+Tab **NXN Report Data (Yesterday)** — raw headers (row 1 may be metadata). Preferred layout (column **A** = Helper):
+
 ```
+Helper                     ← =VLOOKUP(E2,'MASTER CAMPAIGN ID JOIN LOOKUP'!B:D,3,FALSE) — DSP Insertion Order ID (NXN ID)
 data_date                  ← single date (yesterday)
 advertiser_id
 advertiser_name
-insertion_order_name       ← join key (campaign name string)
-impressions                ← NXN yesterday impressions
-advertiser_invoice         ← NXN yesterday spend (raw float)
+insertion_order_name       ← lookup key for Helper / join fallback (campaign name string)
+impressions                ← NXN yesterday impressions (column F)
+advertiser_invoice         ← NXN yesterday spend (column G, raw float)
 ```
+
+**Legacy 6-column export** (no Helper): same fields as above without the Helper column — detection still supported.
+
 - Single day snapshot — used for NXN vs Dashboard discrepancy check
 - Must skip metadata row 1 before parsing
 
@@ -139,10 +144,10 @@ advertiser_invoice         ← NXN yesterday spend (raw float)
 ### 2d. Advertiser Performance Report (PerformanceReport)
 **Manual daily · APPEND · ~11,000+ rows per upload (full YTD dump each time)**
 
-Raw headers (row 1 is the header — NO metadata row):
+Tab **Dashboard Reports Data** — raw headers (row 1 is the header — NO metadata row):
 ```
 DATE                       ← YYYY-MM-DD format
-ORDER ID                   ← Dashboard hash ID — join key to MASTER.Dashboard_Campaign_ID
+ORDER ID                   ← Dashboard hash ID — join key to MASTER.Dashboard_Campaign_ID (column B in sheet parity)
 CAMPAIGN ORDER NAME        ← campaign name string
 IMPRESSIONS
 CLICKS
@@ -154,11 +159,20 @@ SIGNUPS
 SESSIONS
 ORGS
 ```
-> ⚠️ **Critical:** Raw `SPEND` has dollar signs and commas. Always parse it as:
-> `parseFloat(spend.replace(/[$,]/g, ''))` before any calculation.
-> The Google Sheet handles this via a `SPEND (CLEAN USE THIS)` helper column — replicate this in server-side parsing.
 
-- Each upload is a full YTD history — when appending, deduplicate by `DATE + ORDER ID`
+**Additional columns** (sheet formulas — server mirrors in `lib/performanceEnrich.js` after each Performance ingest, and refreshes when MASTER or NXN Data MTD AP / AP YTD is uploaded):
+
+| Column | Formula / rule |
+|--------|----------------|
+| `Notes` | From MASTER row matching `ORDER ID` to `Dashboard Campaign ID` |
+| `Campaign Type` | `=VLOOKUP(B:B,'MASTER CAMPAIGN ID JOIN LOOKUP'!C:E,3,FALSE)` — lookup `ORDER ID` in column C, return column E |
+| `Month` | `=EOMONTH(A2,-1)+1` — first calendar day of the month of `DATE` (ISO `YYYY-MM-01`) |
+| `Helper (NXN ID)` | `=VLOOKUP(B2,'MASTER CAMPAIGN ID JOIN LOOKUP'!C:D,2,FALSE)` — DSP Insertion Order ID |
+| `SPEND (CLEAN USE THIS)` | If `Campaign Type` is AuctionPlus: `SUMIFS` on NXN Data MTD AP `advertiser_invoice` where `data_date` = `DATE` and `insertion_order_id` = `Helper (NXN ID)`; else use cleaned `SPEND`. Also written to `SPEND_CLEAN` for ROAS. |
+
+> ⚠️ **Critical:** Raw `SPEND` has dollar signs and commas. Non–AuctionPlus rows use cleaned `SPEND` for `SPEND (CLEAN USE THIS)` / `SPEND_CLEAN`.
+
+- Each upload is a full YTD history — **append** with deduplication: **no two rows with the same `DATE` + `ORDER ID`** (last row wins within a batch and vs. store).
 - ROAS source: `REVENUE / SPEND_CLEAN` per campaign, filtered to current flight date range
 
 ---
@@ -252,9 +266,9 @@ The Yesterday Spend upload. The sheet adds:
 
 | Column | Source |
 |--------|--------|
-| `Helper` | VLOOKUP from MASTER via `insertion_order_name` → DSP Insertion Order ID (NXN numeric ID) |
+| `Helper` | `=VLOOKUP(E2,'MASTER CAMPAIGN ID JOIN LOOKUP'!B:D,3,FALSE)` — DSP Insertion Order ID (NXN numeric ID) from `insertion_order_name` in column E |
 
-**The app must replicate this:** resolve NXN ID from MASTER when storing yesterday spend data.
+**The app must replicate this:** match yesterday rows by `Helper` (NXN ID) when present, else by `insertion_order_name`; resolve NXN ID from MASTER when needed.
 
 ---
 
@@ -453,8 +467,10 @@ function detectReportType(headers) {
     return 'AP_DAILY';                          // Auction Plus - Report Daily
   if (h.includes('data_date') && h.includes('insertion_order_id') && h.includes('two_sec_viewable_imps'))
     return 'AP_YTD';                            // AP Campaigns YTD
+  if (h.includes('data_date') && h.includes('insertion_order_name') && h.includes('helper') && h.length === 7)
+    return 'NXN_YESTERDAY';                     // Yesterday Spend (with Helper)
   if (h.includes('data_date') && h.includes('insertion_order_name') && h.length === 6)
-    return 'NXN_YESTERDAY';                     // Yesterday Spend Monitoring Copy
+    return 'NXN_YESTERDAY';                     // Yesterday Spend (legacy, no Helper)
   if (h.includes('date') && h.includes('order id') && h.includes('revenue'))
     return 'PERFORMANCE';                       // Advertiser Performance Report
   if (h.includes('campaign') && h.includes('pace (all-time)') && h.includes('enddate'))

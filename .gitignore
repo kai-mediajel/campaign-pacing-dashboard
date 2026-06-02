@@ -3,3 +3,14 @@ node_modules/
 *.zip
 .env
 uploads/
+credentials.json
+token.json
+
+# IDE / local tooling
+.cursor/
+
+# Accidental temp exports
+UserskaicaAppDataLocalTemp*.json
+
+# Pulled report cache (large; use Gmail/Drive or upload instead)
+data/cache-*.json
