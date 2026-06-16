@@ -1015,7 +1015,7 @@
     <div id="panel-summary" class="panel active">
       <div class="page-header">
         <h2>Executive Summary</h2>
-        <div class="sub">Live &amp; Approved campaigns · Pacing thresholds: Green 95–102 %, Yellow 89–94.9 / 102.1–108 %, Critical below 89 % or above 108 %</div>
+        <div class="sub">Live &amp; Approved campaigns · Pacing thresholds: Green (On Pace) 98–105%, Yellow (Overpaced) above 105%, Red (Underpaced) below 98%</div>
         <hr class="section-divider">
       </div>
       <div id="summary-content" class="loading">Loading summary…</div>
@@ -1114,7 +1114,7 @@
               ((NXN yesterday spend × <em>Current Days Left</em>) + Performance spend in this flight) ÷ Total current flight <strong>spend</strong> budget
             </p>
             <p style="margin:0 0 8px"><strong>CPM</strong>: <strong>Current Flight NXN Pacing</strong> when all inputs are present — ((NXN Daily Impression × Current Days Left) + Current Actual Imps) ÷ Total Current Flight Imp Budget (from CPM Budgets). Otherwise falls back to Pacing Report <strong>Pace (All-time)</strong>.</p>
-            <p style="margin:0 0 8px"><strong>Color bands</strong>: <strong>Green (On Pace)</strong> 95–102%. <strong>Yellow (Needs attention)</strong> 89% up to below 95%, or above 102% up to 108%. <strong>Red (Critical)</strong> below 89% or above 108%.</p>
+            <p style="margin:0 0 8px"><strong>Color bands</strong>: <strong>Green (On Pace)</strong> 98–105%. <strong>Yellow (Overpaced)</strong> above 105%. <strong>Red (Underpaced)</strong> below 98%.</p>
             <p style="margin:0">Both <strong>Pacing Status</strong> and <strong>Current Flight NXN Pacing</strong> use these bands. When NXN pacing can be computed, it drives Pacing Status (CPM and AP).</p>
           </div>
         </details>
@@ -1185,7 +1185,7 @@
     { k: 'nxnImpPacing', label: 'Current Flight NXN Pacing', num: true,
       helpTitle: 'CPM: ((NXN Daily Impression × Current Days Left) + Current Actual Imps) ÷ Current Flight Total Imp Budget. Total Imp Budget = CPM Campaign Budgets row where Helper = DSP Insertion Order ID (column Total Current Flight Budget). Shows — with warning if any input is missing or zero. AuctionPlus uses spend-based formula.' },
     { k: 'pacingLabel',            label: 'Pacing Status',
-      helpTitle: 'From Current Flight NXN Pacing when computable; else Pace (All-time). Red (Critical): below 89% or above 108%. Green (On Pace): 95–102%. Yellow (Needs attention): otherwise between 89% and 108%.' },
+      helpTitle: 'From Current Flight NXN Pacing when computable; else Pace (All-time). Green (On Pace): 98–105%. Yellow (Overpaced): above 105%. Red (Underpaced): below 98%.' },
   ];
 
   function getVisibleColumnKeySet() {
@@ -1212,11 +1212,12 @@
   }
 
   /** Must match lib/pacingStatus.js PACING_BANDS */
-  const PACING_BANDS = { criticalBelow: 0.89, criticalAbove: 1.08, greenMin: 0.95, greenMax: 1.02 };
+  const PACING_BANDS = { onPaceMin: 0.98, onPaceMax: 1.05 };
 
   function pacingLabelFromRatioClient(ratio) {
     if (ratio == null || Number.isNaN(ratio)) return 'Unknown';
-    if (ratio < PACING_BANDS.criticalBelow || ratio > PACING_BANDS.criticalAbove) return 'Red';
+    if (ratio >= PACING_BANDS.onPaceMin && ratio <= PACING_BANDS.onPaceMax) return 'Green';
+    if (ratio > PACING_BANDS.onPaceMax) return 'Yellow';
     if (ratio >= PACING_BANDS.greenMin && ratio <= PACING_BANDS.greenMax) return 'Green';
     return 'Yellow';
   }
@@ -1723,7 +1724,7 @@
     const l = (label || '').toLowerCase();
     const map = { green: 'green', yellow: 'yellow', red: 'red' };
     const cls = map[l] || 'neutral';
-    const text = l === 'green' ? 'On Pace' : l === 'yellow' ? 'Needs attention' : l === 'red' ? 'Critical' : (label || '—');
+    const text = l === 'green' ? 'On Pace' : l === 'yellow' ? 'Overpaced' : l === 'red' ? 'Underpaced' : (label || '—');
     return `<span class="badge ${cls}">${text}</span>`;
   }
 
@@ -2493,15 +2494,15 @@
             <div class="kpi-sub">Current flight end date within the next 1–7 days</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">On Pace</div>
+            <div class="kpi-label">On Pace (98–105%)</div>
             <div class="kpi-value green">${t.onPace}</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Needs attention</div>
+            <div class="kpi-label">Overpaced (&gt;105%)</div>
             <div class="kpi-value amber">${t.behind}</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Critical</div>
+            <div class="kpi-label">Underpaced (&lt;98%)</div>
             <div class="kpi-value red">${t.critical}</div>
           </div>
           <div class="kpi-card">
@@ -2520,8 +2521,8 @@
           </div>
           <div class="bar-legend">
             <span><i class="dot" style="background:var(--green)"></i> On Pace ${gPct.toFixed(1)}% (${dist.green})</span>
-            <span><i class="dot" style="background:var(--amber)"></i> Needs attention ${yPct.toFixed(1)}% (${dist.yellow})</span>
-            <span><i class="dot" style="background:var(--red)"></i> Critical ${rPct.toFixed(1)}% (${dist.red})</span>
+            <span><i class="dot" style="background:var(--amber)"></i> Overpaced ${yPct.toFixed(1)}% (${dist.yellow})</span>
+            <span><i class="dot" style="background:var(--red)"></i> Underpaced ${rPct.toFixed(1)}% (${dist.red})</span>
           </div>
         </div>
 
@@ -2534,7 +2535,7 @@
                 <span>${s.totals.cpm.total} total</span> ·
                 <span style="color:var(--green)">${s.totals.cpm.onPace} on pace</span> ·
                 <span style="color:var(--amber)">${s.totals.cpm.behind} at risk</span> ·
-                <span style="color:var(--red)">${s.totals.cpm.critical} critical</span>
+                <span style="color:var(--red)">${s.totals.cpm.critical} underpaced</span>
               </div>
               <div style="margin-top:6px;font-size:0.85rem;font-weight:600;color:var(--accent)">${s.totals.cpm.onPacePct}% on pace</div>
             </div>
@@ -2544,7 +2545,7 @@
                 <span>${s.totals.auctionPlus.total} total</span> ·
                 <span style="color:var(--green)">${s.totals.auctionPlus.onPace} on pace</span> ·
                 <span style="color:var(--amber)">${s.totals.auctionPlus.behind} at risk</span> ·
-                <span style="color:var(--red)">${s.totals.auctionPlus.critical} critical</span>
+                <span style="color:var(--red)">${s.totals.auctionPlus.critical} underpaced</span>
               </div>
               <div style="margin-top:6px;font-size:0.85rem;font-weight:600;color:var(--accent)">${s.totals.auctionPlus.onPacePct}% on pace</div>
             </div>

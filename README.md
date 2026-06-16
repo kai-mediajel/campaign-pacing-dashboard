@@ -1,70 +1,205 @@
 # Campaign Pacing Dashboard
 
-Node.js **Express** app that replaces the Google Sheet workflow for **campaign pacing**, **ROAS**, and **report uploads**. Data lives in an **in-memory store** (resets on restart). Run locally on **http://localhost:3000** by default.
+A local web app that gives the MediaJel team a single place to monitor digital advertising campaign performance — pacing, ROAS, and spend — across Nexxen (NXN) and the Dashboard platform.
 
-## Quick start
+---
+
+## What It Does
+
+Every day, campaign managers need to answer a few core questions:
+
+- Are our campaigns delivering impressions on pace with their budgets?
+- How much are we spending vs. what we planned?
+- Is our Return on Ad Spend (ROAS) where it needs to be?
+
+This app consolidates data from multiple sources (email reports, Google Drive, manual file uploads) and presents it in a clean, color-coded dashboard — replacing a fragile multi-tab Google Sheet workflow.
+
+**What you'll see:**
+
+| Feature | Description |
+|---|---|
+| Campaign Table | All live campaigns with pacing %, status (green/yellow/red), ROAS, impressions, and spend |
+| Summary View | Aggregate counts, pacing distribution, and assignee breakdown |
+| Campaign Detail | Drill into any campaign for a full performance breakdown |
+| Budget Management | View and edit campaign budgets, impression targets, and flight dates |
+| Upload Status | See when the last data pull or manual upload happened |
+
+---
+
+## Getting Started (No Engineering Experience Required)
+
+### What You Need
+
+- A computer running **macOS or Windows**
+- **Node.js 18 or later** — [Download here](https://nodejs.org/en/download) (choose the "LTS" version)
+- **Git** — [Download here](https://git-scm.com/downloads) if you don't have it
+- A terminal (search "Terminal" on Mac, "PowerShell" on Windows)
+
+### Step 1 — Get the Code
+
+Open your terminal and run:
+
+```bash
+git clone https://github.com/MediaJel/campaign-pacing-dashboard.git
+cd campaign-pacing-dashboard
+```
+
+### Step 2 — Install Dependencies
 
 ```bash
 npm install
+```
+
+This downloads the libraries the app needs. Takes about a minute.
+
+### Step 3 — Start the App
+
+```bash
 npm start
 ```
 
-Open **http://localhost:3000**. Use the tabs: **Summary**, **Campaign Table**, **AuctionPlus**, **Upload Status**.
+You should see output like:
 
-**Troubleshooting:** If the UI shows *Expected JSON but received HTML* (often a 404 page), something else may be bound to port **3000** or an **old** `node server.js` is still running without the current API routes. Stop other servers on that port, then run **`npm start`** again and reload. Quick check: `http://localhost:3000/api/summary` should return JSON, not an HTML 404.
+```
+Server running at http://localhost:3000
+```
 
-## Data flow (overview)
+### Step 4 — Open the Dashboard
 
-1. **Bi-weekly** (overwrite): MASTER CAMPAIGN ID JOIN LOOKUP, CPM/AP Campaign Budgets. **DSP CAMPAIGN ID AND NAME LOOKUPS** is **generated automatically** from MASTER + AP Campaigns YTD (unique `insertion_order_id` / names); you can still upload a separate DSP file if needed. Flight dates come from **Pacing**, **MASTER**, and **CPM/AP Budgets** — not a separate Campaign Start/End file.
+Open your browser and go to: **http://localhost:3000**
+
+That's it. The app is running locally on your machine.
+
+---
+
+## Loading Data
+
+The app starts with an empty store. To see real campaign data:
+
+### Option A — Upload Files Manually
+
+1. Go to the **Upload** tab in the dashboard sidebar
+2. Drag and drop (or browse for) a CSV or Excel file
+3. The app auto-detects the report type by its column headers
+
+Supported files:
+- Pacing Reports (CSV/XLSX)
+- Advertiser Performance Reports (CSV/XLSX)
+- MASTER Campaign Lookup (CSV/XLSX)
+- CPM and AuctionPlus Budget files (CSV/XLSX)
+- DSP Campaign ID/Name Lookups (CSV/XLSX)
+
+### Option B — Connect Gmail & Google Drive (Automated)
+
+If you have access to the MediaJel Google Workspace, the app can pull reports automatically from Gmail attachments and a shared Google Drive folder. This requires a one-time OAuth setup — see the **Gmail automation** section below or ask an engineer to walk you through `npm run gmail-auth`.
+
+Once configured, the app will:
+- Pull Gmail reports every morning at **7:00 AM Pacific**
+- Pull Google Drive reports every morning at **9:30 AM Pacific**
+- Automatically pull both on server startup
+
+---
+
+## Understanding the Dashboard
+
+### Pacing Status Colors
+
+| Color | Meaning | Pacing Range |
+|---|---|---|
+| Green | On Pace | 95% – 105% of expected delivery |
+| Yellow | Slightly off | 85% – 95% or 105% – 115% |
+| Red | Significantly off | Below 85% or above 115% |
+
+### Key Metrics
+
+- **Pacing %** — Actual impressions delivered vs. what was expected at this point in the campaign flight
+- **ROAS** — Revenue divided by spend (higher is better)
+- **Yesterday's Spend** — Compares Dashboard spend vs. Nexxen spend to catch discrepancies
+- **Flight Dates** — The start and end dates of a campaign's booked run
+
+---
+
+## Stopping the App
+
+In the terminal where the app is running, press `Ctrl + C`.
+
+> **Note:** All data loaded during a session is held in memory and clears when the app stops. To persist data across restarts, contact an engineer about enabling the JSON cache files in the `data/` folder.
+
+---
+
+## Troubleshooting
+
+**The page loads but shows no campaigns.**
+No data has been loaded yet. Upload a Pacing Report or Performance Report CSV.
+
+**"Expected JSON but received HTML" error in the UI.**
+Another process is likely bound to port 3000, or an old `node server.js` is still running. Stop it, then run `npm start` again. Quick check: `http://localhost:3000/api/summary` should return JSON, not an HTML 404.
+
+**"Port 3000 already in use."**
+Create a `.env` file in the project folder containing `PORT=3001`, then restart the app.
+
+**Can multiple people use this at the same time?**
+The app runs on your local machine and is only accessible to you. It is not a shared cloud service.
+
+**How do I get the latest version?**
+In the project folder, run `git pull` then `npm install`.
+
+---
+
+## Technical Reference
+
+### Data Flow
+
+1. **Bi-weekly** (overwrite): MASTER CAMPAIGN ID JOIN LOOKUP, CPM/AP Campaign Budgets. The DSP CAMPAIGN ID AND NAME LOOKUP is auto-generated from MASTER + AP Campaigns YTD; you can upload a separate DSP file if needed. Flight dates come from Pacing, MASTER, and CPM/AP Budgets.
 2. **Daily** (append / upsert): Pacing Report, Advertiser Performance Report, AP Campaigns YTD.
 3. **Daily** (overwrite): Auction Plus Report Daily, Yesterday Spend Monitoring.
 
-Files are **CSV or Excel** (`.csv`, `.xlsx`, `.xls`). The server **auto-detects** the report from column headers. Row 1 may be a metadata line starting with `Data range:` (skipped automatically).
+Files are CSV or Excel (`.csv`, `.xlsx`, `.xls`). The server auto-detects the report type from column headers. Row 1 may be a metadata line starting with `Data range:` — this is skipped automatically.
 
-**Legacy:** you can still upload a **JSON** file shaped like `/api/campaign-performance` to override the old demo payload.
-
-## API
+### API Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/campaigns` | Computed campaigns (query: `status=all`, `type=cpm\|auctionplus`) |
-| `GET` | `/api/campaign/:nxnId` | One campaign by NXN (DSP insertion order) ID |
+| `GET` | `/api/campaign/:nxnId` | One campaign by NXN insertion order ID |
 | `GET` | `/api/summary` | Aggregate counts, by assignee, pacing distribution |
 | `GET` | `/api/upload-status` | `uploadLog` + `biweeklyUploadedAt` |
 | `POST` | `/api/upload` | Multipart field `file` — tabular reports or legacy JSON |
-| `GET` | `/api/gmail-status` | Whether Gmail files exist, last pull, auto-pull interval, search queries |
-| `POST` | `/api/gmail-pull` | Download latest matching attachments and ingest (requires OAuth; see below) |
-| `GET` | `/api/health` | Health + `storeStatus` row counts |
-| `GET` | `/api/campaign-performance` | Legacy JSON demo / uploaded override |
+| `GET` | `/api/gmail-status` | Gmail OAuth status, last pull, schedule, search queries |
+| `POST` | `/api/gmail-pull` | Trigger a manual Gmail pull (requires OAuth) |
+| `GET` | `/api/health` | Server health + store row counts |
 
-## Gmail automation (optional)
+### Gmail Automation (Optional)
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable **Gmail API**, and create **OAuth 2.0 Client ID** (Desktop app). Download JSON and save it as **`credentials.json`** in the project root (same folder as `package.json`). Use **`credentials.example.json`** only as a shape reference — your real file comes from Google’s download.
-2. Run **`npm run gmail-auth`**, open the printed URL, sign in, then paste the redirect URL or code when prompted. This creates **`token.json`** (gitignored).
-3. Restart **`npm start`**. On each startup the server **automatically pulls Gmail and Drive reports** (when OAuth and folder env are set). It also runs a **daily automated Gmail pull at 7:00 AM Pacific** and a **Drive folder pull** (default 9:30 AM). Use the dashboard buttons for manual runs anytime.
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable **Gmail API** and **Google Drive API**, and create an **OAuth 2.0 Client ID** (Desktop app). Download the JSON and save it as **`credentials.json`** in the project root. Use `credentials.example.json` only as a shape reference.
+2. Run `npm run gmail-auth`, open the printed URL, sign in, then paste the redirect URL or code when prompted. This creates `token.json` (gitignored).
+3. Restart `npm start`. The server will automatically pull Gmail and Drive reports on startup and on the daily schedule.
 
-**Search queries** (override with env): `GMAIL_QUERY_AP_DAILY`, `GMAIL_QUERY_AP_YTD`, `GMAIL_QUERY_NXN_YEST`. The default AP Daily query targets **`Auction Plus - Report Daily`** / **`Report Daily`** and excludes **`Campaigns YTD`** so it does not match AP Campaigns YTD threads. Gmail pull also **deduplicates by message ID** so overlapping searches never ingest the same email twice in one run.
+Search queries can be overridden with env vars: `GMAIL_QUERY_AP_DAILY`, `GMAIL_QUERY_AP_YTD`, `GMAIL_QUERY_NXN_YEST`. Gmail pull deduplicates by message ID so overlapping searches never ingest the same email twice.
 
-## Configuration
+### Configuration
 
-- **Port:** `PORT` environment variable (default `3000`).
-- **`GMAIL_DISABLE_AUTO_PULL`:** set to `1` to turn off the daily scheduled pull and the startup Gmail pull.
-- **`DISABLE_STARTUP_PULL`:** set to `1` to skip both Gmail and Drive pulls on server restart (scheduled cron pulls still run unless disabled separately).
-- **`GMAIL_DAILY_CRON`:** optional cron expression (default `0 7 * * *` = 7:00 every day — interpreted in the timezone below).
-- **`GMAIL_DAILY_TIMEZONE`:** optional IANA zone (default **`America/Los_Angeles`** for 7:00 AM Pacific).
-- **`GMAIL_QUERY_*`:** optional Gmail search strings per report type.
-- **`DRIVE_REPORT_FOLDER_ID`:** folder ID from Google Drive URL — Pacing and other CSV/XLSX reports.
-- **`DRIVE_CPM_BUDGETS_FOLDER_ID`:** optional second folder for **CPM Campaign Budgets** only (if not in the reports folder). Same scheduled cron pulls both folders.
-- **`DRIVE_DAILY_CRON`:** optional (default `30 9 * * *` = **9:30 AM** daily in `DRIVE_DAILY_TIMEZONE`).
-- **`DRIVE_DAILY_TIMEZONE`:** optional (default **`America/Los_Angeles`**).
-- **`DRIVE_DISABLE_AUTO_PULL`:** set to `1` to turn off the scheduled Drive pull and the startup Drive pull.
-- **`DRIVE_SKIP_UNCHANGED`:** set to `0` to re-import files even when Drive `modifiedTime` is unchanged.
+Copy `.env.example` to `.env` to override defaults:
 
-## Requirements
+| Variable | Default | What It Does |
+|---|---|---|
+| `PORT` | `3000` | Port the server runs on |
+| `DRIVE_REPORT_FOLDER_ID` | — | Google Drive folder ID for daily reports |
+| `DRIVE_CPM_BUDGETS_FOLDER_ID` | — | Optional second folder for CPM budgets |
+| `GMAIL_DAILY_CRON` | `0 7 * * *` | When to pull Gmail (7:00 AM daily) |
+| `GMAIL_DAILY_TIMEZONE` | `America/Los_Angeles` | Timezone for Gmail cron |
+| `DRIVE_DAILY_CRON` | `30 9 * * *` | When to pull Drive (9:30 AM daily) |
+| `DRIVE_DAILY_TIMEZONE` | `America/Los_Angeles` | Timezone for Drive cron |
+| `GMAIL_DISABLE_AUTO_PULL` | — | Set to `1` to disable Gmail automation |
+| `DRIVE_DISABLE_AUTO_PULL` | — | Set to `1` to disable Drive automation |
+| `DISABLE_STARTUP_PULL` | — | Set to `1` to skip pulls on server start |
+| `DRIVE_SKIP_UNCHANGED` | `1` | Set to `0` to re-import unchanged Drive files |
+
+### Requirements
 
 - Node.js 18+
 
-## Project layout
+### Project Layout
 
 ```
 .
@@ -76,30 +211,24 @@ Files are **CSV or Excel** (`.csv`, `.xlsx`, `.xls`). The server **auto-detects*
 │   ├── ingest.js         # Upload routing into store
 │   ├── masterJoin.js     # MASTER table ID resolution
 │   ├── campaigns.js      # ROAS, pacing, API shapes
+│   ├── drive.js          # Google Drive pull (optional)
 │   └── gmail.js          # Gmail pull (optional)
 ├── public/
-│   ├── index.html
-│   └── 404.html
+│   └── index.html        # Entire frontend (single file)
 ├── scripts/
 │   └── gmail-auth.js     # One-time OAuth (npm run gmail-auth)
-├── PLAN.md               # Implementation spec
+├── data/                 # Optional: cache files for persistence
+├── .env.example          # Template for environment config
 └── README.md
 ```
 
-## Notes
+### Notes
 
-- **SPEND** in performance reports may include `$` and commas; the server stores **`SPEND_CLEAN`**.
-- Campaigns missing from MASTER still appear with `campaignType: "unknown"` and `nxnId: null` where applicable.
-- **No auth / HTTPS / database** in this local setup; the structure is meant to allow SQLite or Postgres later.
+- `SPEND` in performance reports may include `$` and commas; the server stores a cleaned `SPEND_CLEAN` field.
+- Campaigns missing from MASTER still appear with `campaignType: "unknown"` and `nxnId: null`.
+- No auth, HTTPS, or database in this local setup. The structure supports adding SQLite or Postgres later without breaking the API.
+- Never commit `.env`, `credentials.json`, or `token.json`.
 
-## For reviewers (clone & run)
+---
 
-```bash
-git clone <repo-url>
-cd campaign-pacing-dashboard   # or your clone folder name
-npm install
-cp .env.example .env           # optional; edit Drive folder IDs if using Drive pull
-npm start
-```
-
-Open **http://localhost:3000**. Reference budget files in `data/` load automatically. Gmail/Drive pulls need your own `credentials.json` and `npm run gmail-auth` — see **Gmail automation** above. Never commit `.env`, `credentials.json`, or `token.json`.
+*Built by the MediaJel engineering team.*
